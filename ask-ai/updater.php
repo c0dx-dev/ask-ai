@@ -197,7 +197,14 @@ final class C0DX_Ask_AI_Updater {
         $version = self::installed_version();
         $status = self::status( $version );
         $channel = 'testing' === self::channel() ? __( 'Testing', 'ask-ai' ) : __( 'Stable', 'ask-ai' );
-        require __DIR__ . '/views/update-status.php';
+        $url = self::native_update_url( $status );
+        echo '<p><strong>GitHub · ' . esc_html( $version . ' · ' . $channel ) . '</strong> — ';
+        echo esc_html( self::status_message( $status ) ) . ' ';
+        echo '<a class="button" href="' . esc_url( self::check_url( 'settings' ) ) . '">Проверить обновления</a> ';
+        if ( $url ) {
+            echo '<a class="button button-primary" href="' . esc_url( $url ) . '">Обновить</a>';
+        }
+        echo '</p>';
     }
 
     public static function check_notice(): void {

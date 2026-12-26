@@ -46,3 +46,16 @@ ask_ai_assert( null === C0DX_Ask_AI_Updater::select( [], 'stable' ), 'no release
 ask_ai_assert( '0.1.1' === C0DX_Ask_AI_Updater::select( [ $release ], 'stable' )['version'], 'release asset' );
 $release['assets'][0]['browser_download_url'] = 'https://example.org/ask-ai.zip';
 ask_ai_assert( null === C0DX_Ask_AI_Updater::select( [ $release ], 'stable' ), 'foreign package' );
+
+wp_set_current_user( 1 );
+require_once WP_PLUGIN_DIR . '/ask-ai/admin.php';
+ob_start();
+c0dx_ask_ai_admin();
+$screen = ob_get_clean();
+ask_ai_assert( str_contains( $screen, 'c0dx-ask-ai-save' ) &&
+    str_contains( $screen, 'c0dx_ask_ai_check_updates' ), 'settings and update controls' );
+$dir = WP_PLUGIN_DIR . '/ask-ai/';
+file_put_contents( 'settings.html', '<!doctype html><meta charset="UTF-8">' . $screen .
+    '<script>' . file_get_contents( $dir . 'widget.js' ) . '</script>' .
+    '<script>' . file_get_contents( $dir . 'admin.js' ) . '</script>' .
+    '<script>' . file_get_contents( getenv( 'GITHUB_WORKSPACE' ) . '/tests/settings.js' ) . '</script>' );

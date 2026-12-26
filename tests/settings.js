@@ -1,0 +1,23 @@
+(() => {
+    const get = id => document.getElementById('c0dx-ask-ai-' + id);
+    const check = (val, msg) => { if (!val) throw Error(msg); };
+    const screen = get('screen');
+    check(screen.querySelectorAll('button').length === 2, 'two services');
+    const select = get('choice');
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    screen.querySelector('button').click();
+    check(screen.querySelectorAll('button').length === 4, 'service questions');
+    screen.querySelector('button:last-child[aria-expanded]').click();
+    screen.querySelector('.c0dx-ask-ai-row + div button').click();
+    check(get('result').textContent.includes('Алиса AI'), 'preview target');
+    get('new').click();
+    check(select.options.length === 3, 'new widget');
+    const form = get('save');
+    let saved = false;
+    form.addEventListener('submit', event => event.preventDefault());
+    form.submit = () => { saved = true; };
+    document.querySelector('.c0dx-ask-ai-admin footer button').click();
+    check(saved && JSON.parse(form.elements.widgets.value)[0].length === 3, 'save payload');
+    document.body.dataset.test = 'passed';
+})();
