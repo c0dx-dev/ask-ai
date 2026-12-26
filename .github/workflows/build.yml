@@ -52,8 +52,11 @@ jobs:
           wp plugin install "$GITHUB_WORKSPACE/build/ask-ai.zip" --activate
           wp plugin is-active ask-ai
           wp eval-file "$GITHUB_WORKSPACE/tests/wp.php"
-          google-chrome --headless --disable-gpu --disable-background-networking --dump-dom "file://$PWD/settings.html" > rendered.html
-          grep -q 'data-test="passed"' rendered.html
+          for lang in en ru; do
+            google-chrome --headless --disable-gpu --disable-background-networking --dump-dom "file://$PWD/settings-$lang.html" > rendered.html
+            grep -q 'data-test="passed"' rendered.html
+            echo "OK settings preview and validation ($lang)"
+          done
       - uses: actions/upload-artifact@v7
         if: matrix.wp == 'latest'
         with:

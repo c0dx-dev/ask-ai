@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const {destination} = require('../ask-ai/widget.js');
 const text = 'Тест 2+2 & 10%\nhttps://example.org/?p=1';
-const gpt = new URL(destination('ChatGPT', text));
-const alice = new URL(destination('Алиса AI', text));
+const gpt = new URL(destination('chatgpt', text));
+const alice = new URL(destination('alice', text));
 assert.equal(gpt.hostname, 'chatgpt.com');
 assert.equal(gpt.searchParams.get('q'), text);
 assert.equal(alice.hostname, 'alice.yandex.ru');
@@ -26,7 +26,7 @@ global.document = {
     createTextNode: value => value,
     addEventListener() {}
 };
-const names = ['ChatGPT', 'Алиса AI'];
+const names = ['chatgpt', 'alice'];
 const questions = [['Summary', 'A'], ['Details', 'B']];
 const root = new Element();
 const log = [];
@@ -35,17 +35,28 @@ const options = [0,1,0,0,0,0,16,16];
 mount(root, [names, options, questions], simulate);
 const [row, menu] = root.children;
 assert.ok(menu.hidden);
+assert.equal(row.children[2].title, 'Alice AI');
+assert.equal(row.children[2]['aria-label'], 'Alice AI — choose a question');
 row.children[1].onclick({detail: 1});
 assert.ok(!menu.hidden);
 row.children[2].onclick({detail: 0});
 assert.equal(log.length, 0);
 menu.children[1].children[1].onclick();
-assert.deepEqual(log.pop(), ['Алиса AI', 1]);
+assert.deepEqual(log.pop(), ['alice', 1]);
 root.onkeydown({key:'Escape'});
 assert.ok(menu.hidden && row.children[2].focused);
 mount(root, [names, options, questions.slice(0,1)], simulate);
 root.children[0].children[1].onclick();
-assert.deepEqual(log.pop(), ['ChatGPT', 0]);
+assert.deepEqual(log.pop(), ['chatgpt', 0]);
 mount(root, [names.slice(0,1), options, questions], simulate);
 root.children[1].children[1].children[1].onclick();
-assert.deepEqual(log.pop(), ['ChatGPT', 1]);
+assert.deepEqual(log.pop(), ['chatgpt', 1]);
+
+const ruRoot = new Element();
+mount(ruRoot, [names, options, questions, 'ru'], simulate);
+assert.equal(ruRoot.children[0].children[0].textContent, 'Спросить у ИИ');
+const ruAlice = ruRoot.children[0].children[2];
+assert.equal(ruAlice.title, 'Алиса AI');
+ruAlice.onclick({detail: 1});
+ruRoot.children[1].children[1].children[0].onclick();
+assert.deepEqual(log.pop(), ['alice', 0]);

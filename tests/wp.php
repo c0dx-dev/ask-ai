@@ -49,13 +49,54 @@ ask_ai_assert( null === C0DX_Ask_AI_Updater::select( [ $release ], 'stable' ), '
 
 wp_set_current_user( 1 );
 require_once WP_PLUGIN_DIR . '/ask-ai/admin.php';
-ob_start();
-c0dx_ask_ai_admin();
-$screen = ob_get_clean();
-ask_ai_assert( str_contains( $screen, 'c0dx-ask-ai-save' ) &&
-    str_contains( $screen, 'c0dx_ask_ai_check_updates' ), 'settings and update controls' );
 $dir = WP_PLUGIN_DIR . '/ask-ai/';
-file_put_contents( 'settings.html', '<!doctype html><meta charset="UTF-8">' . $screen .
-    '<script>' . file_get_contents( $dir . 'widget.js' ) . '</script>' .
-    '<script>' . file_get_contents( $dir . 'admin.js' ) . '</script>' .
-    '<script>' . file_get_contents( getenv( 'GITHUB_WORKSPACE' ) . '/tests/settings.js' ) . '</script>' );
+$site_locale = '';
+$override = static function () use ( &$site_locale ) { return $site_locale; };
+add_filter( 'pre_option_WPLANG', $override );
+$previous_profile = get_user_meta( 1, 'locale', true );
+foreach ( [
+    'ru_RU' => 'ru', 'bel' => 'ru', 'be_BY' => 'ru', 'kk' => 'ru', 'kk_KZ' => 'ru',
+    'kk-KZ' => 'ru', 'en_US' => 'en', 'de_DE' => 'en', 'en_KZ' => 'en', '' => 'en',
+] as $site_locale => $expected ) {
+    $ru = 'ru' === $expected;
+    $defaults = c0dx_ask_ai_settings();
+    ask_ai_assert( $expected === c0dx_ask_ai_language()
+        && ( $ru ? 'Статьи' : 'Articles' ) === $defaults[0][0]['name']
+        && c0dx_ask_ai_validate( $defaults ) === $defaults, 'defaults for ' . $site_locale );
+}
+
+foreach ( [ 'en_US' => 'en', 'ru_RU' => 'ru' ] as $site_locale => $language ) {
+    $ru = 'ru' === $language;
+    $profile = $ru ? 'en_US' : 'ru_RU';
+    update_user_meta( 1, 'locale', $profile );
+    wp_set_current_user( 0 );
+    wp_set_current_user( 1 );
+    ask_ai_assert( get_user_locale() === $profile, 'opposite profile ' . $profile );
+    ob_start();
+    c0dx_ask_ai_admin();
+    $screen = ob_get_clean();
+    ask_ai_assert( str_contains( $screen, 'c0dx-ask-ai-save' )
+        && str_contains( $screen, 'c0dx_ask_ai_check_updates' )
+        && str_contains( $screen, $ru ? 'Проверить обновления' : 'Check for updates' )
+        && str_contains( $screen, $ru ? 'Добавить виджет' : 'Add widget' ), 'settings and update controls ' . $language );
+    file_put_contents( 'settings-' . $language . '.html', '<!doctype html><meta charset="UTF-8">' . $screen .
+        '<script>' . file_get_contents( $dir . 'widget.js' ) . '</script>' .
+        '<script>' . file_get_contents( $dir . 'admin.js' ) . '</script>' .
+        '<script>' . file_get_contents( getenv( 'GITHUB_WORKSPACE' ) . '/tests/settings.js' ) . '</script>' );
+}
+update_user_meta( 1, 'locale', $previous_profile );
+
+$legacy = $config;
+$legacy[0][0]['name'] = 'Custom / Свой';
+$legacy[0][0]['questions'] = [ [ 'Example', 'My question [title] [url]' ] ];
+$legacy[1] = [ [ 'Алиса AI', true ], [ 'ChatGPT', false ] ];
+update_option( 'c0dx_ask_ai_widgets', $legacy, false );
+foreach ( [ 'kk', 'en_US' ] as $site_locale ) {
+    $current = c0dx_ask_ai_settings();
+    ask_ai_assert( $legacy[0] === $current[0] && $legacy === get_option( 'c0dx_ask_ai_widgets' )
+        && [ [ 'alice', true ], [ 'chatgpt', false ] ] === $current[1]
+        && $legacy === c0dx_ask_ai_storage( $current )
+        && $current === c0dx_ask_ai_validate( $current ), 'preserve saved data ' . $site_locale );
+}
+delete_option( 'c0dx_ask_ai_widgets' );
+remove_filter( 'pre_option_WPLANG', $override );

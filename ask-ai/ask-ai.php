@@ -3,7 +3,7 @@
  * Plugin Name: c0dx: Ask AI
  * Plugin URI: https://github.com/c0dx-dev/ask-ai
  * Update URI: https://github.com/c0dx-dev/ask-ai
- * Description: Позволяет посетителям сайта отправлять готовые вопросы о текущей странице в выбранный ИИ-сервис.
+ * Description: Lets visitors send preset questions about the current page to an AI service of their choice.
  * Version: 0.1.0
  * Requires at least: 6.8
  * Requires PHP: 8.0
@@ -14,6 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/language.php';
 require_once __DIR__ . '/updater.php';
 C0DX_Ask_AI_Updater::register();
 require_once __DIR__ . '/settings.php';
@@ -82,9 +83,9 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     foreach ( $group['questions'] as [ $label, $template ] ) {
         $questions[] = [ $label, strtr( $template, $context ) ];
     }
-    $data = [ $names, $group['settings'], $questions ];
+    $data = [ $names, $group['settings'], $questions, c0dx_ask_ai_language() ];
     wp_enqueue_style( 'c0dx-ask-ai', plugins_url( 'widget.css', __FILE__ ), [], '0.1.0' );
-    wp_enqueue_script( 'c0dx-ask-ai', plugins_url( 'widget.js', __FILE__ ), [], '0.1.0', true );
+    wp_enqueue_script( 'c0dx-ask-ai', plugins_url( 'widget.js', __FILE__ ), [], '0.1.0-i18n', true );
     return sprintf(
         '<div class="c0dx-ask-ai" data-c0dx-ask-ai="%s" data-c0dx-ask-ai-key="%s"></div>',
         esc_attr( wp_json_encode( $data ) ), esc_attr( $key )
