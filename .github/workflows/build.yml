@@ -13,13 +13,21 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - wp: '6.8'
+            php: '8.0'
+          - wp: 'latest'
+            php: '8.3'
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           tools: wp-cli
           coverage: none
       - name: Check sources and build ZIP
@@ -31,9 +39,14 @@ jobs:
           mysql -uroot -proot -e 'CREATE DATABASE ask_ai;'
           mkdir -p "$RUNNER_TEMP/wp"
           cd "$RUNNER_TEMP/wp"
-          wp core download --quiet
+          if [[ "${{ matrix.wp }}" == latest ]]; then
+            wp core download --quiet
+          else
+            wp core download --version="${{ matrix.wp }}" --quiet
+          fi
           wp config create --dbname=ask_ai --dbuser=root --dbpass=root
           wp core install --url=http://localhost --title=Test --admin_user=admin --admin_email=admin@example.org --skip-email --admin_password="$(openssl rand -hex 18)"
+          wp db query 'SELECT VERSION() AS database_version'
           printf 'WordPress '
           wp core version
           wp plugin install "$GITHUB_WORKSPACE/build/ask-ai.zip" --activate
@@ -42,6 +55,7 @@ jobs:
           google-chrome --headless --disable-gpu --disable-background-networking --dump-dom "file://$PWD/settings.html" > rendered.html
           grep -q 'data-test="passed"' rendered.html
       - uses: actions/upload-artifact@v7
+        if: matrix.wp == 'latest'
         with:
           path: build/ask-ai.zip
           archive: false
