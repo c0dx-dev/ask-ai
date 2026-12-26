@@ -1,0 +1,44 @@
+name: Test and package
+on:
+  push:
+    branches: [main]
+    paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE']
+  pull_request:
+    paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: wp-cli
+          coverage: none
+      - name: Check sources and build ZIP
+        run: bash tools/build.sh
+      - name: Install ZIP and exercise WordPress integration
+        run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE ask_ai;'
+          mkdir -p "$RUNNER_TEMP/wp"
+          cd "$RUNNER_TEMP/wp"
+          wp core download --quiet
+          wp config create --dbname=ask_ai --dbuser=root --dbpass=root
+          wp core install --url=http://localhost --title=Test --admin_user=admin --admin_email=admin@example.org --skip-email --admin_password="$(openssl rand -hex 18)"
+          wp plugin install "$GITHUB_WORKSPACE/build/ask-ai.zip" --activate
+          wp plugin is-active ask-ai
+          wp eval-file "$GITHUB_WORKSPACE/tests/wp.php"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/ask-ai.zip
+          archive: false
+          if-no-files-found: error
