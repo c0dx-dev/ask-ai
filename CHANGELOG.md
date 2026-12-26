@@ -1,6 +1,6 @@
 # Changelog
 
-[Releases](https://github.com/c0dx-dev/ask-ai/releases) · [Test builds](https://github.com/c0dx-dev/ask-ai/actions/workflows/build.yml)
+[Releases](https://github.com/c0dx-dev/ask-ai/releases)
 
 ## 0.1.0
 

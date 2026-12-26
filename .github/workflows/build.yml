@@ -34,6 +34,8 @@ jobs:
           wp core download --quiet
           wp config create --dbname=ask_ai --dbuser=root --dbpass=root
           wp core install --url=http://localhost --title=Test --admin_user=admin --admin_email=admin@example.org --skip-email --admin_password="$(openssl rand -hex 18)"
+          printf 'WordPress '
+          wp core version
           wp plugin install "$GITHUB_WORKSPACE/build/ask-ai.zip" --activate
           wp plugin is-active ask-ai
           wp eval-file "$GITHUB_WORKSPACE/tests/wp.php"

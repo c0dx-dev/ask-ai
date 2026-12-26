@@ -1,0 +1,51 @@
+name: Bug report
+description: Report a reproducible problem with Ask AI.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use sample questions and example.org URLs. Omit private links, credentials, personal data and chat transcripts.
+        For a suspected vulnerability, follow the [security policy](https://github.com/c0dx-dev/ask-ai/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: Ask AI version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include WordPress and PHP versions. For display or navigation issues, add the theme, browser and device.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Installation or updates
+        - Settings or preview
+        - Widget placement or appearance
+        - Service selection or question link
+        - Other or unknown
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Where relevant, include the placement method, number of questions and selected service.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: If a chat opened, describe whether the question and page link arrived correctly.
+    validations:
+      required: true

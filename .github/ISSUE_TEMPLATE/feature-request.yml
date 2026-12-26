@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement to Ask AI.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use public examples or sample data. Omit private URLs, credentials and personal information.
+        For a suspected vulnerability, follow the [security policy](https://github.com/c0dx-dev/ask-ai/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case
+      description: What is the site administrator or visitor trying to do? What gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed behavior
+      description: Describe the change and how it would help.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Include any workarounds, examples or relevant service documentation.

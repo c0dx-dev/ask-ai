@@ -3,7 +3,7 @@
  * Plugin Name: c0dx: Ask AI
  * Plugin URI: https://github.com/c0dx-dev/ask-ai
  * Update URI: https://github.com/c0dx-dev/ask-ai
- * Description: Готовые вопросы о публичной странице для ChatGPT и Алисы AI.
+ * Description: Позволяет посетителям сайта отправлять готовые вопросы о текущей странице в выбранный ИИ-сервис.
  * Version: 0.1.0
  * Requires at least: 6.8
  * Requires PHP: 8.0
