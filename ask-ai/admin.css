@@ -1,0 +1,42 @@
+.c0dx-ask-ai-admin { max-width: 1240px; }
+.c0dx-ask-ai-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 16px;
+    align-items: start;
+}
+.c0dx-ask-ai-admin article {
+    padding: 16px;
+    margin: 14px 0;
+    background: white;
+    border: 1px solid #c3c4c7;
+}
+.c0dx-ask-ai-admin article > h2:first-child { margin-top: 0; }
+.c0dx-ask-ai-admin aside { position: sticky; top: 38px; }
+.c0dx-ask-ai-admin :is(section,nav,footer) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.c0dx-ask-ai-admin section label { flex: 1; min-width: 130px; }
+.c0dx-ask-ai-admin select { display: block; width: 100%; }
+.c0dx-ask-ai-admin nav select { display: inline-block; width: auto; }
+.c0dx-ask-ai-admin :is(input[type=text],textarea) { width: 100%; margin: 6px 0; }
+.c0dx-ask-ai-admin input[type=number] { width: 78px; }
+.c0dx-ask-ai-admin textarea { min-height: 85px; }
+.c0dx-ask-ai-admin details { border: 1px solid #dcdcde; margin-bottom: 10px; }
+.c0dx-ask-ai-admin details > div { padding: 12px; }
+.c0dx-ask-ai-admin details button { margin: 4px 5px 0 0; }
+.c0dx-ask-ai-admin summary { padding: 10px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.c0dx-ask-ai-admin code { display: block; padding: 8px; margin: 5px 0; overflow-wrap: anywhere; user-select: all; }
+.c0dx-ask-ai-admin [hidden] { display: none !important; }
+.c0dx-ask-ai-admin output { color: #8a3700; }
+#c0dx-ask-ai-screen { position: relative; isolation: isolate; height: 330px; padding: 15px; border: 1px solid #dcdcde; overflow: auto; }
+#c0dx-ask-ai-screen .c0dx-ask-ai-floating { position: absolute; }
+.c0dx-ask-ai-text { background: repeating-linear-gradient(#e5e9ec 0 6px,transparent 6px 17px); height: 120px; }
+@media (max-width: 960px) {
+    .c0dx-ask-ai-grid { display: block; }
+    .c0dx-ask-ai-admin aside { position: static; }
+}
