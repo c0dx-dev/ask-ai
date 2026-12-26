@@ -2,9 +2,9 @@ name: Test and package
 on:
   push:
     branches: [main]
-    paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE']
+    paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE', 'README.md', 'README.ru.md']
   pull_request:
-    paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE']
+    paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE', 'README.md', 'README.ru.md']
   workflow_dispatch:
 
 permissions:
