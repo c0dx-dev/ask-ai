@@ -1,25 +1,44 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 
+// Keep the original option format readable by installations rolling back the plugin.
+const C0DX_ASK_AI_PROVIDER_KEYS = [ 'chatgpt' => 'ChatGPT', 'alice' => 'Алиса AI' ];
+
+function c0dx_ask_ai_storage( array $settings ): array {
+    foreach ( $settings[1] as $i => $provider ) {
+        $settings[1][ $i ][0] = C0DX_ASK_AI_PROVIDER_KEYS[ $provider[0] ];
+    }
+    return $settings;
+}
+
 function c0dx_ask_ai_settings(): array {
-    return get_option( 'c0dx_ask_ai_widgets', [
+    $saved = get_option( 'c0dx_ask_ai_widgets' );
+    if ( is_array( $saved ) ) {
+        // Normalize earlier display-name keys in memory. Never rewrite saved questions.
+        $legacy = array_flip( C0DX_ASK_AI_PROVIDER_KEYS );
+        foreach ( $saved[1] as $i => $provider ) {
+            $saved[1][ $i ][0] = $legacy[ $provider[0] ] ?? $provider[0];
+        }
+        return $saved;
+    }
+    return [
         [
             [
-                'name' => 'Статьи', 'key' => 'articles',
+                'name' => __( 'Articles', 'ask-ai' ), 'key' => 'articles',
                 'settings' => [ 0, 0, 0, 0, 0, 0, 16, 16 ],
-                'questions' => [ [ 'Кратко о статье', 'Кратко перескажи статью «[title]» по ссылке [url]' ] ],
+                'questions' => [ [ __( 'Article summary', 'ask-ai' ), __( 'Summarize the article “[title]” at [url]', 'ask-ai' ) ] ],
             ],
             [
-                'name' => 'Услуга', 'key' => 'services',
+                'name' => __( 'Service', 'ask-ai' ), 'key' => 'services',
                 'settings' => [ 0, 1, 1, 0, 1, 0, 16, 16 ],
                 'questions' => [
-                    [ 'Что входит в услугу?', 'Что входит в услугу по описанию на странице [url]?' ],
-                    [ 'Что уточнить до заказа?', 'Что стоит уточнить у исполнителя до заказа услуги [url]?' ],
+                    [ __( 'What is included?', 'ask-ai' ), __( 'What does the service include according to [url]?', 'ask-ai' ) ],
+                    [ __( 'What should I ask before ordering?', 'ask-ai' ), __( 'What should I ask the provider before ordering the service described at [url]?', 'ask-ai' ) ],
                 ],
             ],
         ],
-        [ [ 'ChatGPT', true ], [ 'Алиса AI', true ] ],
-    ] );
+        [ [ 'chatgpt', true ], [ 'alice', true ] ],
+    ];
 }
 
 function c0dx_ask_ai_validate( $data ): ?array {
@@ -29,7 +48,7 @@ function c0dx_ask_ai_validate( $data ): ?array {
     }
     $providers = $keys = $rules = $widgets = [];
     foreach ( $data[1] as $p ) {
-        if ( ! is_array( $p ) || ! in_array( $p[0] ?? '', [ 'ChatGPT', 'Алиса AI' ], true ) ||
+        if ( ! is_array( $p ) || ! is_string( $p[0] ?? null ) || ! isset( C0DX_ASK_AI_PROVIDER_KEYS[ $p[0] ] ) ||
             ! is_bool( $p[1] ?? null ) || isset( $providers[ $p[0] ] ) ) {
             return null;
         }

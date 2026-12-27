@@ -200,9 +200,9 @@ final class C0DX_Ask_AI_Updater {
         $url = self::native_update_url( $status );
         echo '<p><strong>GitHub · ' . esc_html( $version . ' · ' . $channel ) . '</strong> — ';
         echo esc_html( self::status_message( $status ) ) . ' ';
-        echo '<a class="button" href="' . esc_url( self::check_url( 'settings' ) ) . '">Проверить обновления</a> ';
+        echo '<a class="button" href="' . esc_url( self::check_url( 'settings' ) ) . '">' . esc_html__( 'Check for updates', 'ask-ai' ) . '</a> ';
         if ( $url ) {
-            echo '<a class="button button-primary" href="' . esc_url( $url ) . '">Обновить</a>';
+            echo '<a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html__( 'Update', 'ask-ai' ) . '</a>';
         }
         echo '</p>';
     }

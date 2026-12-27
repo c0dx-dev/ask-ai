@@ -1,6 +1,9 @@
 (() => {
     const get = id => document.getElementById('c0dx-ask-ai-' + id);
-    const check = (val, msg) => { if (!val) throw Error(msg); };
+    const check = (val, msg) => { if (!val) { document.body.dataset.failed = msg; throw Error(msg); } };
+    const ru = location.pathname.endsWith('settings-ru.html');
+    check(document.querySelector('.c0dx-ask-ai-admin').lang === (ru ? 'ru' : 'en'), 'site language');
+    check(get('items').textContent.includes(ru ? 'Шаблон запроса' : 'Prompt template'), 'editor');
     const screen = get('screen');
     check(screen.querySelectorAll('button').length === 2, 'two services');
     const select = get('choice');
@@ -10,14 +13,24 @@
     check(screen.querySelectorAll('button').length === 4, 'service questions');
     screen.querySelector('button:last-child[aria-expanded]').click();
     screen.querySelector('.c0dx-ask-ai-row + div button').click();
-    check(get('result').textContent.includes('Алиса AI'), 'preview target');
+    check(get('result').textContent.includes(ru ? 'Алиса AI' : 'Alice AI'), 'preview target');
     get('new').click();
     check(select.options.length === 3, 'new widget');
     const form = get('save');
     let saved = false;
     form.addEventListener('submit', event => event.preventDefault());
     form.submit = () => { saved = true; };
-    document.querySelector('.c0dx-ask-ai-admin footer button').click();
+    const submit = document.querySelector('.c0dx-ask-ai-admin footer button');
+    const name = get('name');
+    const original = name.value;
+    name.value = '';
+    name.oninput({target: name});
+    submit.click();
+    check(!saved && document.activeElement === name, 'validation focus');
+    check(document.querySelector('output').textContent.includes(ru ? 'Задайте' : 'Enter a unique'), 'validation message');
+    name.value = original;
+    name.oninput({target: name});
+    submit.click();
     check(saved && JSON.parse(form.elements.widgets.value)[0].length === 3, 'save payload');
     document.body.dataset.test = 'passed';
 })();
