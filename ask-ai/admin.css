@@ -23,7 +23,7 @@
 .c0dx-ask-ai-admin summary { padding: 10px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
 .c0dx-ask-ai-admin code { display: block; padding: 8px; margin: 5px 0; overflow-wrap: anywhere; user-select: all; }
 .c0dx-ask-ai-admin [hidden] { display: none !important; }
-.c0dx-ask-ai-admin output { color: #8a3700; }
+
 #c0dx-ask-ai-screen { position: relative; isolation: isolate; height: 330px; padding: 15px; border: 1px solid #dcdcde; overflow: auto; }
 #c0dx-ask-ai-screen .c0dx-ask-ai-floating { position: absolute; }
 .c0dx-ask-ai-text { background: repeating-linear-gradient(#e5e9ec 0 6px,transparent 6px 17px); height: 120px; }
@@ -74,8 +74,10 @@
     box-shadow: 0 -3px 8px #0001;
     border: 1px solid #c3c4c7;
 }
-.c0dx-ask-ai-admin output { color: #1d2327; }
-.c0dx-ask-ai-admin output.c0dx-ask-ai-error { color: #b32d2e; }
+.c0dx-ask-ai-admin output { color: #646970; }
+.c0dx-ask-ai-admin output[data-state="success"] { color: #008a20; }
+.c0dx-ask-ai-admin output[data-state="warning"] { color: #996800; }
+.c0dx-ask-ai-admin output[data-state="error"] { color: #b32d2e; }
 .c0dx-ask-ai-admin dialog { width: min(460px,80vw); border: 1px solid #c3c4c7; padding: 20px; }
 .c0dx-ask-ai-admin dialog p { white-space: pre-line; overflow-wrap: anywhere; }
 .c0dx-ask-ai-admin dialog::backdrop { background: #0007; }
@@ -88,3 +90,27 @@
     #c0dx-ask-ai-catalog table { min-width: 440px; }
     .c0dx-ask-ai-admin footer { padding: 8px; }
 }
+
+.c0dx-ask-ai-header { margin-bottom: 16px; }
+.c0dx-ask-ai-header h1 { margin: 0; }
+.c0dx-ask-ai-header > .description { margin: 4px 0 12px; }
+.c0dx-ask-ai-spread {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.c0dx-ask-ai-summary { align-items: stretch; }
+.c0dx-ask-ai-summary > :only-child { grid-column: 1 / -1; }
+.c0dx-ask-ai-types { margin: 8px 0; }
+.c0dx-ask-ai-types label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e4e7;
+}
+.c0dx-ask-ai-types label > span:first-child { min-width: 140px; }
+.c0dx-ask-ai-types .description { flex: 1 1 240px; overflow-wrap: anywhere; }

@@ -64,9 +64,18 @@ function c0dx_ask_ai_context( WP_Post $post ): array {
     ];
 }
 
+// Empty inherits site rules. "off" suppresses all placements, including manual calls.
+function c0dx_ask_ai_override( int $post_id ): string {
+    return (string) get_post_meta( $post_id, '_c0dx_ask_ai_display', true );
+}
+
 function c0dx_ask_ai_render( string $key = 'articles' ): string {
     $post = c0dx_ask_ai_page();
     if ( ! $post ) {
+        return '';
+    }
+    $override = c0dx_ask_ai_override( $post->ID );
+    if ( '' !== $override && 'widget:' . $key !== $override ) {
         return '';
     }
     [ $groups, $services, $enabled ] = c0dx_ask_ai_settings();
@@ -99,7 +108,11 @@ add_shortcode( 'c0dx_ask_ai', static function ( $atts ) {
 
 function c0dx_ask_ai_auto( bool $floating ): ?array {
     $post = c0dx_ask_ai_page();
-    if ( ! $post || has_shortcode( $post->post_content, 'c0dx_ask_ai' ) ) {
+    if ( ! $post ) {
+        return null;
+    }
+    $override = c0dx_ask_ai_override( $post->ID );
+    if ( 'off' === $override || ( '' === $override && has_shortcode( $post->post_content, 'c0dx_ask_ai' ) ) ) {
         return null;
     }
     $settings = c0dx_ask_ai_settings();
@@ -108,8 +121,18 @@ function c0dx_ask_ai_auto( bool $floating ): ?array {
     }
     foreach ( $settings[0] as $group ) {
         $s = $group['settings'];
-        if ( in_array( $s[0], [ 1, 2 ], true ) && $floating === (bool) $s[3] &&
-            $group['active'] && in_array( $post->post_type, $group['types'], true ) ) {
+        if ( ! $group['active'] || $floating !== (bool) $s[3] ) {
+            continue;
+        }
+        if ( '' !== $override ) {
+            if ( 'widget:' . $group['key'] !== $override ) {
+                continue;
+            }
+            // A manual inline widget has no automatic position. Use before content.
+            $group['settings'][0] = $s[0] ?: 1;
+            return $group;
+        }
+        if ( in_array( $s[0], [ 1, 2 ], true ) && in_array( $post->post_type, $group['types'], true ) ) {
             return $group;
         }
     }

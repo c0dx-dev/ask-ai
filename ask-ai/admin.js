@@ -26,7 +26,8 @@
         get('save').disabled = get('undo').disabled = busy || !dirty;
         get('save').textContent = busy ? t('Saving…','Сохранение…') : t('Save settings','Сохранить настройки');
         get('message').textContent = text || (dirty ? t('Unsaved changes','Есть несохранённые изменения') : '');
-        get('message').classList.toggle('c0dx-ask-ai-error', error);
+        const state = error ? 'error' : busy ? 'neutral' : dirty ? 'warning' : text ? 'success' : 'neutral';
+        get('message').dataset.state = state;
     }
 
     function dialog(title, body, action, callback) {
@@ -86,7 +87,8 @@
             <th>${t('Widget','Виджет')}</th><th>${t('Questions','Вопросов')}</th><th>${t('Placement','Размещение')}</th><th>${t('Enabled','Включён')}</th></tr></thead>
             <tbody>${widgets.map((w,i) => `<tr data-i="${i}" class="${current===w ? 'c0dx-ask-ai-selected' : ''}">
             <td><button class="button-link" data-edit><strong>${esc(w.name)||t('Untitled','Без названия')}</strong></button>
-            <div><button class="button-link" data-copy>${t('Duplicate','Дублировать')}</button> ·
+            <div><button class="button-link" data-edit>${t('Edit','Редактировать')}</button> ·
+            <button class="button-link" data-copy>${t('Duplicate','Дублировать')}</button> ·
             <button class="button-link button-link-delete" data-remove>${t('Delete','Удалить')}</button></div></td>
             <td>${w.questions.length}</td><td>${esc(placement(w))}</td>
             <td><input aria-label="${t('Enable','Включить')} ${esc(w.name)}" type="checkbox"${checked(w.active)}></td></tr>`).join('')}</tbody></table>` : t('No widgets yet.','Виджетов пока нет.');
@@ -143,12 +145,14 @@
                 <button class="button button-small" data-snippet>${t('Copy','Копировать')}</button></div><code tabindex="0">${esc(code)}</code>`).join('');
         }
         const keys = new Set([...Object.keys(types), ...w.types]);
-        return `<fieldset><legend>${t('Content types','Типы материалов')}</legend><div class="c0dx-ask-ai-line">
+        return `<fieldset><legend>${t('Content types','Типы материалов')}</legend><div class="c0dx-ask-ai-types">
             ${Array.from(keys,k => {
                 const owner = widgets.find(a => a!==w && a.active && a.settings[0] && a.types.includes(k));
                 const used = w.types.includes(k);
-                return `<label><input type="checkbox" data-type="${esc(k)}"${checked(used)}${disabled(!used && owner && w.active)}>
-                    ${esc(typeLabel(k))} ${owner ? ' · '+t('used by ','занято · ')+esc(owner.name) : ''}</label>`;
+                const hint = owner ? t('Automatic widget for this type: ','Автоматически показывается виджет «') +
+                    esc(owner.name) + t('. To change it, remove this type from that widget first.', '». Чтобы заменить его, сначала снимите этот тип в его настройках.') : '';
+                return `<label><span><input type="checkbox" data-type="${esc(k)}"${checked(used)}${disabled(!used && owner && w.active)}>
+                    ${esc(typeLabel(k))}</span>${hint ? '<span class="description">'+hint+'</span>' : ''}</label>`;
             }).join('')}</div><p class="description">${t('Choose one or more types. Only one active automatic widget per type.','Выберите один или несколько типов. На каждый тип доступен один включённый автоматический виджет.')}</p></fieldset>`;
     }
 

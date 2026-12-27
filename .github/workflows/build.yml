@@ -1,7 +1,7 @@
 name: Test and package
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
     paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE', 'README.md', 'README.ru.md']
   pull_request:
     paths: ['ask-ai/**', 'tools/**', 'tests/**', '.github/workflows/build.yml', 'LICENSE', 'README.md', 'README.ru.md']

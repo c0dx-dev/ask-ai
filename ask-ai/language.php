@@ -19,6 +19,12 @@ add_filter( 'gettext_ask-ai', static function ( $translation, $source ) {
         return $source;
     }
     static $strings = [
+        'Site settings' => 'По настройкам сайта',
+        'Hide all widgets' => 'Скрыть все виджеты',
+        'Selected widget unavailable' => 'Выбранный виджет недоступен',
+        'Widget on this page' => 'Виджет для этого материала',
+        'Choose a widget to replace the site rules and other manual placements here.' => 'Выбранный виджет заменит автовывод и другие ручные вставки в этом материале.',
+        'Widget display is disabled site-wide.' => 'Показ виджетов отключён для всего сайта.',
         'Settings' => 'Настройки',
         'Last checked' => 'Последняя проверка',
         'Close' => 'Закрыть',

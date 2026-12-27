@@ -7,13 +7,19 @@
     const screen = get('screen');
     check(!get('enabled').checked && screen.querySelectorAll('button').length === 2, 'preview while disabled');
     const rows = () => get('catalog').querySelectorAll('tbody tr');
-    rows()[1].querySelector('[data-edit]').click();
+    const edit = rows()[1].querySelector('td > div > [data-edit]');
+    check(edit.textContent === (ru ? 'Редактировать' : 'Edit'), 'explicit edit action');
+    edit.click();
     screen.querySelector('button').click();
     check(screen.querySelectorAll('button').length === 4, 'service questions');
     screen.querySelector('button:last-child[aria-expanded]').click();
     screen.querySelector('.c0dx-ask-ai-row + div button').click();
     check(get('result').textContent.includes(ru ? 'Алиса AI' : 'Alice AI'), 'preview target');
     get('enabled').click();
+    check(get('message').dataset.state === 'warning', 'unsaved warning');
+    document.querySelector('[data-option="auto"][value="1"]').click();
+    const page = document.querySelector('[data-type="page"]');
+    if (!page.checked) page.click();
     get('new').click();
     check(rows().length === 3, 'new widget');
     const changeName = value => {
@@ -25,7 +31,10 @@
     check(document.activeElement === get('name'), 'validation focus');
     changeName('Example');
     document.querySelector('[data-option="auto"][value="1"]').click();
-    for (const type of ['page','post']) document.querySelector('[data-type="'+type+'"]').click();
+    const assigned = document.querySelector('[data-type="page"]');
+    check(assigned.disabled && assigned.closest('label').textContent.includes(ru ? 'Услуга' : 'Service'), 'assigned type identifies widget');
+    rows()[1].querySelector('input').click();
+    for (const type of ['post','page']) document.querySelector('[data-type="'+type+'"]').click();
     document.querySelector('[data-option="3"][value="1"]').click();
     document.querySelector('[data-corner="2"]').click();
     check(screen.querySelector('.c0dx-ask-ai-floating').style.top === '16px', 'floating preview');
@@ -36,10 +45,10 @@
         throw Error('offline');
     };
     await get('save').onclick();
-    check(!get('save').disabled && get('name').value==='Example' && payload[2] && payload[0][2].types.length===2, 'retry without data loss');
+    check(!get('save').disabled && get('name').value==='Example' && payload[2] && payload[0][2].types.length===2 && get('message').dataset.state==='error', 'retry without data loss');
     window.fetch = async () => ({ok:true,json:async () => ({success:true,data:payload})});
     await get('save').onclick();
-    check(get('save').disabled, 'saved state');
+    check(get('save').disabled && get('message').dataset.state==='success', 'saved state');
     rows()[2].querySelector('[data-copy]').click();
     check(rows().length===4, 'duplicate');
     rows()[3].querySelector('[data-remove]').click();

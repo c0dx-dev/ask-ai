@@ -6,12 +6,14 @@
 
 ### English
 
+- Override widget display on individual posts and pages. Find the Edit action directly in the widget list and see which widget uses each content type.
 - Manage Ask AI from the main menu or the Settings link on the Plugins screen. Save without reloading the editor.
 - Preview desktop and phone layouts, duplicate or delete widgets, and select multiple public content types per automatic widget.
 - New installations start with display off. Existing saved configurations retain their visibility and questions.
 
 ### Русский
 
+- Показ виджета можно настроить для отдельного материала. В списке виджетов появилась ссылка «Редактировать», а у типов материалов указано, какой виджет выводится автоматически.
 - Настройки Ask AI доступны из основного меню и списка плагинов. Сохранение работает без перезагрузки редактора.
 - Добавлены предпросмотр для компьютера и телефона, дублирование и удаление виджетов, автовывод на нескольких публичных типах материалов.
 - На новой установке показ отключён. Ранее сохранённые настройки показа и вопросы сохраняются.

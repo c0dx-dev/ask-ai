@@ -48,6 +48,7 @@ function c0dx_ask_ai_admin(): void {
     if ( ! current_user_can( 'manage_options' ) ) {
         return;
     }
+    $plugin = get_file_data( __DIR__ . '/ask-ai.php', [ 'version' => 'Version' ] );
     $config = [
         'settings' => c0dx_ask_ai_settings(),
         'types'    => (object) c0dx_ask_ai_types(),
@@ -58,15 +59,23 @@ function c0dx_ask_ai_admin(): void {
     ?>
     <div class="wrap c0dx-ask-ai-admin" lang="<?php echo esc_attr( c0dx_ask_ai_language() ); ?>"
         data-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>">
-        <h1>c0dx: Ask AI</h1>
-        <p><?php esc_html_e( 'Visitors can open a preset question about the current page in an AI service of their choice.', 'ask-ai' ); ?></p>
-        <div class="c0dx-ask-ai-line">
-            <button type="button" class="button" id="c0dx-ask-ai-help"><?php esc_html_e( 'Description and examples', 'ask-ai' ); ?></button>
-            <a href="https://github.com/c0dx-dev/ask-ai" target="_blank" rel="noopener noreferrer">GitHub</a>
-            <a href="https://c0dx.ru/" target="_blank" rel="noopener noreferrer">c0dx.ru</a>
-        </div>
+        <header class="c0dx-ask-ai-header">
+            <div class="c0dx-ask-ai-spread">
+                <h1>c0dx: Ask AI</h1>
+                <span class="description">v<?php echo esc_html( $plugin['version'] ); ?></span>
+            </div>
+            <p class="description"><?php esc_html_e( 'Visitors can open a preset question about the current page in an AI service of their choice.', 'ask-ai' ); ?></p>
+            <div class="c0dx-ask-ai-spread">
+                <button type="button" class="button" id="c0dx-ask-ai-help"><?php esc_html_e( 'Description and examples', 'ask-ai' ); ?></button>
+                <div>
+                    <a href="https://github.com/c0dx-dev/ask-ai" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    <span aria-hidden="true"> · </span>
+                    <a href="https://c0dx.ru/" target="_blank" rel="noopener noreferrer">c0dx.ru</a>
+                </div>
+            </div>
+        </header>
         <div id="c0dx-ask-ai-work">
-            <div class="c0dx-ask-ai-grid">
+            <div class="c0dx-ask-ai-grid c0dx-ask-ai-summary">
                 <article>
                     <h2><?php esc_html_e( 'Plugin status', 'ask-ai' ); ?></h2>
                     <p id="c0dx-ask-ai-state"></p>
@@ -125,4 +134,69 @@ function c0dx_ask_ai_admin(): void {
         </dialog>
     </div>
     <?php
+}
+
+
+add_action( 'add_meta_boxes', static function ( $post_type, $post ) {
+    if ( $post instanceof WP_Post && isset( c0dx_ask_ai_types()[ $post_type ] ) && current_user_can( 'edit_post', $post->ID ) ) {
+        add_meta_box( 'c0dx-ask-ai-display', 'c0dx: Ask AI', 'c0dx_ask_ai_display_box', $post_type, 'side', 'high' );
+    }
+}, 10, 2 );
+
+function c0dx_ask_ai_display_box( WP_Post $post ): void {
+    [ $widgets, , $enabled ] = c0dx_ask_ai_settings();
+    $value = c0dx_ask_ai_override( $post->ID );
+    $default = __( 'Site settings', 'ask-ai' );
+    $choices = [];
+    foreach ( $widgets as $widget ) {
+        if ( ! $widget['active'] ) {
+            continue;
+        }
+        $position = $widget['settings'][3] ? __( 'Floating widget', 'ask-ai' )
+            : ( 2 === $widget['settings'][0] ? __( 'After content', 'ask-ai' ) : __( 'Before content', 'ask-ai' ) );
+        $choices[ 'widget:' . $widget['key'] ] = $widget['name'] . ' · ' . $position;
+        if ( $widget['settings'][0] && in_array( $post->post_type, $widget['types'], true ) ) {
+            $default .= ' · ' . $widget['name'];
+        }
+    }
+    $options = [ '' => $default, 'off' => __( 'Hide all widgets', 'ask-ai' ) ] + $choices;
+    if ( ! isset( $options[ $value ] ) ) {
+        $options[ $value ] = __( 'Selected widget unavailable', 'ask-ai' );
+    }
+    wp_nonce_field( 'c0dx_ask_ai_display_' . $post->ID, 'c0dx_ask_ai_display_nonce', false );
+    ?>
+    <label for="c0dx-ask-ai-choice"><?php esc_html_e( 'Widget on this page', 'ask-ai' ); ?></label>
+    <select class="widefat" id="c0dx-ask-ai-choice" name="c0dx_ask_ai_display">
+        <?php foreach ( $options as $key => $title ) : ?>
+            <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $value, $key ); ?>><?php echo esc_html( $title ); ?></option>
+        <?php endforeach; ?>
+    </select>
+    <p class="description"><?php esc_html_e( 'Choose a widget to replace the site rules and other manual placements here.', 'ask-ai' ); ?></p>
+    <?php if ( ! $enabled ) : ?>
+        <p><strong><?php esc_html_e( 'Widget display is disabled site-wide.', 'ask-ai' ); ?></strong></p>
+    <?php endif;
+}
+
+add_action( 'save_post', 'c0dx_ask_ai_save_display', 10, 2 );
+function c0dx_ask_ai_save_display( int $post_id, WP_Post $post ): void {
+    $nonce = $_POST['c0dx_ask_ai_display_nonce'] ?? null;
+    $value = $_POST['c0dx_ask_ai_display'] ?? null;
+    if ( ! is_string( $nonce ) || ! is_string( $value ) ||
+        ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ||
+        ! current_user_can( 'edit_post', $post_id ) || ! wp_verify_nonce( wp_unslash( $nonce ), 'c0dx_ask_ai_display_' . $post_id ) ||
+        ! isset( c0dx_ask_ai_types()[ $post->post_type ] ) ) {
+        return;
+    }
+    $value = wp_unslash( $value );
+    if ( '' === $value ) {
+        delete_post_meta( $post_id, '_c0dx_ask_ai_display' );
+        return;
+    }
+    if ( 'off' !== $value ) {
+        $active = array_filter( c0dx_ask_ai_settings()[0], static fn( $w ) => $w['active'] );
+        if ( ! str_starts_with( $value, 'widget:' ) || ! in_array( substr( $value, 7 ), array_column( $active, 'key' ), true ) ) {
+            return;
+        }
+    }
+    update_post_meta( $post_id, '_c0dx_ask_ai_display', $value );
 }
