@@ -107,7 +107,11 @@
     set(control('style'),'brand');
     action('scope3');
     check(control('radius').value==='9'&&control('style').value==='brand','inherit and override');
-    action('gallery');
+    const gallery=get('gallery');
+    check(!gallery.hidden && gallery.querySelectorAll('[data-tile]').length===70,'gallery visible on entry');
+    action('gallery');action('gallery');
+    check(!gallery.hidden && document.activeElement===gallery,'gallery link always navigates');
+    action('back');action('saveStyle');check(studio.querySelector('dialog').open,'style dialog');
     check(studio.querySelectorAll('[data-tile]').length===70,'gallery variants');
     studio.querySelector('[data-style-name]').value='Example style';
     action('store');

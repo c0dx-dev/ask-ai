@@ -451,7 +451,8 @@
         else {disposeDesign();designer.replaceChildren();if(current)draw();refresh();}
     }
     tabs.onclick=e=>{if(e.target.matches('button'))openTab(e.target===tabs.lastElementChild)};
-    const designButton=(key,title,on=false)=>'<button type="button" class="button" data-action="'+key+'" aria-pressed="'+on+'">'+title+'</button>';
+    const designButton=(key,title,on)=>'<button type="button" class="button" data-action="'+key+'"'+
+        (on===undefined?'':' aria-pressed="'+on+'"')+'>'+title+'</button>';
     function disposeDesign(){
         designer.querySelectorAll('.c0dx-ask-ai').forEach(el=>el.c0dxDispose?.());
     }
@@ -463,31 +464,44 @@
         const group=(title,keys,open=false)=>'<details '+(open?'open':'')+'><summary>'+title+'</summary>'+keys.map(k=>fieldHtml(k,values,changes)).join('')+'</details>';
         const list=widgets.map((w,i)=>'<option value="'+i+'" '+(w===sampleWidget?'selected':'')+'>'+esc(w.name)+'</option>').join('');
         designer.innerHTML=`<div class="c0dx-ask-ai-line">${[null,...widgets].map((w,i)=>designButton('scope'+i,w?esc(w.name):t('Common appearance','Общее оформление'),w===target)).join('')}</div>
-        <article><div class="c0dx-ask-ai-line">
-        ${designButton('gallery',t('Style gallery','Галерея стилей'))}
+        <article class="c0dx-ask-ai-scope"><div class="c0dx-ask-ai-line">
+        <h2>${target?esc(target.name):t('Common appearance','Общее оформление')}</h2>
+        ${target?designButton('edit',t('Questions and placement','Вопросы и размещение')):''}
         ${designButton('reset',target?t('Use common appearance','Вернуть общее оформление'):t('Reset appearance','Вернуть исходный вид'))}
-        ${target?designButton('edit',t('Edit questions and placement','Вопросы и размещение')):''}</div>
-        <p>${target?t('Only modified fields override the common style. Reset any field to inherit it again.','Здесь меняются только выбранные параметры. «Как у всех» вернёт общее значение поля.'):t('Individual widget overrides take precedence.','Индивидуальные настройки виджетов имеют приоритет.')}</p>
-        <div class="c0dx-ask-ai-line"><strong>${t('My styles','Мои стили')}</strong>
-        <select data-styles aria-label="${t('My styles','Мои стили')}">${appearance.styles.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('')}</select>
+        <button type="button" class="button button-primary" data-action="gallery" aria-controls="c0dx-ask-ai-gallery">${t('Style gallery','Галерея стилей')} ↓</button></div>
+        <p class="description">${target?t('Only modified fields override the common style. Reset any field to inherit it again.','Изменённые параметры действуют только для этого виджета. «Как у всех» вернёт общее значение поля.'):t('Applies to all widgets except fields customized individually.','Общее оформление действует на все виджеты, кроме параметров, заданных индивидуально.')}</p></article>
+        <article class="c0dx-ask-ai-library"><div class="c0dx-ask-ai-line"><strong>${t('My styles','Мои стили')}</strong>
+        <select data-styles aria-label="${t('My styles','Мои стили')}" ${appearance.styles.length?'':'disabled'}>${appearance.styles.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('')||'<option>'+t('No saved styles','Пока нет сохранённых стилей')+'</option>'}</select>
         ${appearance.styles.length?designButton('apply',t('Apply','Применить'))+designButton('delete',t('Delete','Удалить')):''}
-        <input data-style-name type="text" maxlength="60" placeholder="${t('New style name','Название нового стиля')}" aria-label="${t('New style name','Название нового стиля')}">
-        ${designButton('store',t('Save as style','Сохранить как стиль'))}</div></article>
+        ${designButton('saveStyle',t('Save as style','Сохранить как стиль'))}</div></article>
+        <dialog aria-labelledby="c0dx-ask-ai-save-title"><h2 id="c0dx-ask-ai-save-title">${t('Save appearance','Сохранить оформление')}</h2>
+        <p>${t('Reuse this style on other widgets without changing questions or placement.','Стиль можно применить к другим виджетам. Вопросы и размещение сохранятся.')}</p>
+        <label>${t('Style name','Название стиля')}<input data-style-name type="text" maxlength="60" required autocomplete="off"></label>
+        <div class="c0dx-ask-ai-line">${designButton('cancelStyle',t('Cancel','Отмена'))}<button type="button" class="button button-primary" data-action="store">${t('Save','Сохранить')}</button></div></dialog>
         <div class="c0dx-ask-ai-studio"><div>
         ${group(t('Appearance','Оформление'),['layout','style','theme','size','radius','icon','colors','names','heading','align','order','hint'],true)}
         ${group(t('Spacing, menu and mobile','Отступы, меню и смартфоны'),['margin','gap','stack','end','hideNames','mobile','sticky'])}
         ${group(t('Advanced appearance','Расширенные настройки оформления'),['bg','fg','border','hover','hoverText','focus','label','inputBg','inputText','menuBg','menuText','menuBorder','layer','shadow','menuShadow','menuRadius','duration','font','fontSize'])}
         </div><aside><article><div class="c0dx-ask-ai-line"><strong>${t('Preview','Предпросмотр')}</strong>
         ${!target?'<select data-sample aria-label="'+t('Preview widget','Пример виджета')+'">'+list+'</select>':''}
-        ${designButton('phone',t('Phone','Смартфон'),phone)}${designButton('dark',t('Dark page','Тёмная страница'),dark)}</div>
-        <div id="c0dx-ask-ai-stage"></div><p data-notice role="status"></p></article></aside></div>
-        <article id="c0dx-ask-ai-gallery" hidden></article>`;
+        ${designButton('phone',t('Phone','Смартфон'),phone)}${designButton('dark',t('Dark page','Тёмная страница'),dark)}
+        ${designButton('scroll',t('Scroll ↓','Прокрутить ↓'))}</div>
+        <div id="c0dx-ask-ai-stage" tabindex="0"></div><p data-notice role="status"></p></article></aside></div>
+        <article id="c0dx-ask-ai-gallery" tabindex="-1"></article>`;
+        gallery();
+        const nameInput=designer.querySelector('[data-style-name]');
+        nameInput.oninput=()=>nameInput.setCustomValidity('');
+        nameInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();designer.querySelector('[data-action="store"]').click();}};
         live();
     }
     function live(){
         const stage=get('stage'), w=target||sampleWidget, out=designer.querySelector('[data-notice]');
         stage.querySelector('.c0dx-ask-ai')?.c0dxDispose?.();
         stage.replaceChildren();
+        stage.scrollTop=0;
+        const scroll=designer.querySelector('[data-action="scroll"]');
+        stage.onscroll=()=>{scroll.textContent=stage.scrollTop?t('Top ↑','Наверх ↑'):t('Scroll ↓','Прокрутить ↓');};
+        stage.onscroll();
         stage.classList.toggle('c0dx-ask-ai-phone',phone);
         stage.style.background=dark?'#151d2b':'white';
         out.textContent=t('Preview only. No chat opens.','Предпросмотр без перехода в чат.');
@@ -502,9 +516,9 @@
 
     function gallery(){
         const box=get('gallery');
-        if(!box.hidden){box.hidden=true;return;}
-        box.hidden=false;box.replaceChildren();galleryItems=[];
-        const heading=document.createElement('h2');
+        box.replaceChildren();galleryItems=[];
+        box.innerHTML='<div class="c0dx-ask-ai-line"><h2>'+t('Style gallery','Галерея стилей')+'</h2>'+designButton('back',t('Back to editor ↑','К редактору ↑'))+'</div>';
+        const heading=document.createElement('p');
         heading.textContent=t('Choose an appearance. Questions and placement stay unchanged.','Выберите оформление. Вопросы и размещение не изменятся.');
         box.append(heading);
         const groups=options.style.map((name,i)=>[name,[50,10,0].map((radius,j)=>[
@@ -524,11 +538,12 @@
             for(const theme of ['light','dark'])for(const [caption,values] of items){
                 const config={theme,style:'soft',layout:'inline',radius:50,heading:'hidden',names:false,colors:false,stack:true,end:false,align:'center',...values};
                 const tile=document.createElement('button');
-                tile.type='button';tile.dataset.tile=galleryItems.push(config)-1;
+                tile.type='button';tile.dataset.tile=galleryItems.push(group<5?{theme,...values}:config)-1;
+                tile.setAttribute('aria-label',name+' · '+caption+' · '+options.theme[theme==='dark'?1:0]);
                 tile.className='c0dx-ask-ai c0dx-ask-ai-'+theme+' c0dx-ask-ai-'+config.style;
-                if(config.colors)tile.classList.add('c0dx-ask-ai-color');
+                if(config.colors||config.style==='brand')tile.classList.add('c0dx-ask-ai-color');
                 tile.style.setProperty('--c0dx-ask-ai-radius',config.radius+'px');
-                const icons=providers.map(([id])=>'<span class="c0dx-ask-ai-'+id+'">'+root.c0dxAskAiIcon(id)+(config.names?esc(label(id)):'')+'</span>').join('');
+                const icons=providers.map(([id])=>'<span class="c0dx-ask-ai-'+id+(config.names?'':' c0dx-ask-ai-icon')+'">'+root.c0dxAskAiIcon(id)+(config.names?esc(label(id)):'')+'</span>').join('');
                 const titleText='<strong>'+t('Ask AI','Спросить ИИ')+'</strong>';
                 let sample=icons;
                 if(group===5)sample='<span>'+(config.stack?providers.map(([id])=>root.c0dxAskAiIcon(id)).join(''):'')+t('Choose AI ▾','Выбрать ИИ ▾')+'</span>';
@@ -543,7 +558,7 @@
                 grid.append(tile);
             }
         });
-        box.scrollIntoView({block:'start'});
+
     }
     const patch=()=>target?(target.design??={}):appearance.common;
     designer.oninput=e=>{
@@ -570,14 +585,26 @@
         }
         if(b.hasAttribute('data-tile')){
             Object.assign(patch(),galleryItems[+b.dataset.tile]);
-            drawDesign();message();tabs.scrollIntoView();return;
+            drawDesign();message();
+            designer.querySelector('[data-action="gallery"]').focus({preventScroll:true});
+            tabs.scrollIntoView();return;
         }
         const action=b.dataset.action;
         if(!action)return;
         const i=designer.querySelector('[data-styles]').selectedIndex;
         if(action.startsWith('scope')){target=widgets[Number(action.slice(5))-1]||null;}
         if(action==='edit'){const w=target;openTab(false);select(w,true);return;}
-        if(action==='gallery')return gallery();
+        if(action==='gallery'||action==='back'){
+            const dest=action==='gallery'?get('gallery'):designer.querySelector('[data-action="gallery"]');
+            dest.focus({preventScroll:true});dest.scrollIntoView({block:'start'});return;
+        }
+        if(action==='scroll'){
+            const stage=get('stage');
+            stage.scrollTop=stage.scrollTop?0:stage.scrollHeight;
+            b.textContent=stage.scrollTop?t('Top ↑','Наверх ↑'):t('Scroll ↓','Прокрутить ↓');return;
+        }
+        if(action==='saveStyle'){designer.querySelector('dialog').showModal();designer.querySelector('[data-style-name]').focus();return;}
+        if(action==='cancelStyle'){designer.querySelector('dialog').close();return;}
         if(action==='dark'||action==='phone'){
             if(action==='dark')dark=!dark;else phone=!phone;
             b.setAttribute('aria-pressed',String(action==='dark'?dark:phone));live();return;
@@ -597,7 +624,8 @@
         if(action==='store'){
             const input=designer.querySelector('[data-style-name]'),name=input.value.trim();
             if(!name||appearance.styles.length>=100||appearance.styles.some(v=>v.name===name)){
-                input.focus();message(t('Use a unique name. Maximum 100 styles.','Укажите уникальное название. Максимум 100 стилей.'),true);return;
+                input.setCustomValidity(t('Use a unique name. Maximum 100 styles.','Укажите уникальное название. Максимум 100 стилей.'));
+                input.reportValidity();return;
             }
             const values=designFor(target);
             delete values.sticky;delete values.mobile;

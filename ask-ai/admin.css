@@ -159,18 +159,42 @@
 #c0dx-ask-ai-tabs,#c0dx-ask-ai-designer>article {margin-bottom:16px}
 #c0dx-ask-ai-designer>div:first-child{margin:12px 0}
 #c0dx-ask-ai-designer details{background:white;border:1px solid #c3c4c7;padding:12px;margin-bottom:10px}
-.c0dx-ask-ai-studio{display:grid;grid-template-columns:310px minmax(0,1fr);gap:14px;align-items:start}
-.c0dx-ask-ai-setting{display:flex;align-items:center;gap:6px;margin:12px 0}
-.c0dx-ask-ai-setting label{flex:1;display:flex;align-items:center;justify-content:space-between;gap:5px}
-.c0dx-ask-ai-setting input[type=number]{width:75px}
-.c0dx-ask-ai-setting select{max-width:145px}
+.c0dx-ask-ai-studio{display:grid;grid-template-columns:minmax(320px,31%) minmax(0,1fr);gap:14px;align-items:start}
+#c0dx-ask-ai-designer .c0dx-ask-ai-line{margin:0;gap:8px 10px}
+#c0dx-ask-ai-designer .c0dx-ask-ai-scope,#c0dx-ask-ai-designer .c0dx-ask-ai-library{padding:10px 14px;margin-bottom:10px}
+#c0dx-ask-ai-designer .description{margin:6px 0 0}
+#c0dx-ask-ai-designer h2{font-size:15px;overflow-wrap:anywhere}
+#c0dx-ask-ai-designer [data-action=saveStyle]{margin-inline-start:auto}
+#c0dx-ask-ai-designer [data-action=gallery],#c0dx-ask-ai-tabs{scroll-margin-top:60px}
+#c0dx-ask-ai-designer .button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#c0dx-ask-ai-designer select{max-width:100%;min-width:0}
+#c0dx-ask-ai-designer details>summary{padding:4px 0 10px;font-size:14px}
+#c0dx-ask-ai-designer details:not([open])>summary{padding-bottom:4px}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:8px 0;margin:0;border-bottom:1px solid #f0f0f1}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting:last-child{border-bottom:0}
+.c0dx-ask-ai-setting label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting select{width:min(100%,165px)}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting .button-link{grid-column:2;white-space:nowrap;overflow-wrap:normal;font-size:12px}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting [hidden]{display:none}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting input{margin:0}
+#c0dx-ask-ai-designer [data-notice]{margin:8px 0 0;overflow-wrap:anywhere}
+#c0dx-ask-ai-designer .c0dx-ask-ai-studio>div{min-width:0}
+#c0dx-ask-ai-designer .c0dx-ask-ai-studio aside strong{margin-inline-end:auto}
 #c0dx-ask-ai-stage{position:relative;overflow:auto;isolation:isolate;border:1px solid #ccd0d4;height:390px;padding:14px;margin:12px auto;max-width:100%;box-sizing:border-box}
 #c0dx-ask-ai-stage .c0dx-ask-ai-floating{position:absolute}
 #c0dx-ask-ai-stage.c0dx-ask-ai-phone{width:375px}
 #c0dx-ask-ai-stage .c0dx-ask-ai-text{background:repeating-linear-gradient(#9ba5b530 0 7px,transparent 7px 25px)}
-.c0dx-ask-ai-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:10px}
+.c0dx-ask-ai-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .c0dx-ask-ai-tiles .c0dx-ask-ai{background:var(--c0dx-ask-ai-paper);color:var(--c0dx-ask-ai-ink);text-align:center;cursor:pointer;margin:0;padding:16px 6px;border:1px solid #ccd0d4;border-radius:8px}
 .c0dx-ask-ai-tiles .c0dx-ask-ai:hover{outline:2px solid #2271b1}
 .c0dx-ask-ai-tiles .c0dx-ask-ai-row{justify-content:center}
-#c0dx-ask-ai-gallery{scroll-margin:50px}
+#c0dx-ask-ai-gallery{scroll-margin:60px;margin-top:12px}
+#c0dx-ask-ai-gallery h3{margin:20px 0 9px;font-size:14px}
+#c0dx-ask-ai-gallery .c0dx-ask-ai-row{min-height:48px;align-content:center}
+#c0dx-ask-ai-gallery small{display:block;margin-top:8px;font-size:12px}
+#c0dx-ask-ai-gallery button:focus-visible{outline:2px solid var(--ask-accent);outline-offset:2px}
+@media(max-width:782px){.c0dx-ask-ai-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.c0dx-ask-ai-tiles{grid-template-columns:1fr}}
+
 @media(max-width:960px){.c0dx-ask-ai-studio{grid-template-columns:1fr}.c0dx-ask-ai-studio aside{position:static;grid-row:1}}
+#c0dx-ask-ai-gallery .c0dx-ask-ai-row>span.c0dx-ask-ai-icon{width:38px;padding:0}
