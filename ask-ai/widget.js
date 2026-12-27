@@ -18,7 +18,7 @@
         return '<svg viewBox="0 0 24 24" aria-hidden="true">' + mark + '</svg>';
     }
 
-    function mount(root, [names, settings, questions, language = 'en'], simulate) {
+    function mount(root, [names, settings, questions, language = 'en', heading = ''], simulate) {
         const ru = language === 'ru';
         const labelFor = id => serviceLabel(id, language);
         root.lang = ru ? 'ru' : 'en';
@@ -48,7 +48,7 @@
         }
         const row = add(root, 'div');
         row.className = 'c0dx-ask-ai-row';
-        if (!single) add(row, 'strong', multiple ? (ru ? 'Спросить у ИИ' : 'Ask AI') : questions[0][0]);
+        if (heading || !single) add(row, 'strong', heading || (multiple ? (ru ? 'Спросить у ИИ' : 'Ask AI') : questions[0][0]));
         const menu = add(root, 'div');
         menu.hidden = true;
         function close(restore = false) {
@@ -121,6 +121,7 @@
     const admin = document.querySelector('.c0dx-ask-ai-admin');
     if (admin) {
         admin.c0dxAskAiPreview = mount;
+        admin.c0dxAskAiIcon = icon;
         admin.c0dxAskAiLabel = id => serviceLabel(id, admin.lang);
     }
 })();
