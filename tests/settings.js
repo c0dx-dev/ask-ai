@@ -50,8 +50,14 @@
     picker.value = '[company]';
     picker.dispatchEvent(new Event('change',{bubbles:true}));
     check(library.querySelector('[data-remove]').disabled, 'protect used inserts');
-    get('items').querySelector('[data-alice]').click();
-    get('items').querySelector('[data-variant] [data-token="[excerpt]"]').click();
+    const key = library.querySelector('[data-prop="key"]');
+    check(document.getElementById(key.getAttribute('aria-describedby')).textContent.includes('[company_name]'), 'key hint');
+    const toggle = id => get('items').querySelector('[data-service="'+id+'"]').click();
+    toggle('chatgpt');
+    get('items').querySelector('[data-variant="chatgpt"] [data-token="[url]"]').click();
+    toggle('chatgpt');
+    toggle('alice');
+    get('items').querySelector('[data-variant="alice"] [data-token="[excerpt]"]').click();
     let payload;
     window.fetch = async (url, {body}) => {
         check(url.includes('admin-ajax.php') && body.get('nonce') && body.get('action')==='c0dx_ask_ai_save','AJAX request');
@@ -60,10 +66,15 @@
     };
     await get('save').onclick();
     check(!get('save').disabled && get('name').value==='Example' && payload[2] && payload[0][2].types.length===2 && get('message').dataset.state==='error', 'retry without data loss');
-    check(payload[3][0].key==='company' && payload[0][2].questions[0][2]==='[excerpt]', 'save inserts and Alice variant');
+    check(payload[3][0].key==='company' && payload[0][2].questions[0][2].alice.text==='[excerpt]' && !payload[0][2].questions[0][2].chatgpt.enabled, 'save inserts and Alice variant');
     window.fetch = async () => ({ok:true,json:async () => ({success:true,data:payload})});
     await get('save').onclick();
     check(get('save').disabled && get('message').dataset.state==='success', 'saved state');
+    const savedKey = library.querySelector('[data-prop="key"]');
+    check(savedKey.readOnly && document.getElementById(savedKey.getAttribute('aria-describedby')).textContent.includes('[company]'), 'saved key hint');
+    toggle('chatgpt');
+    check(get('items').querySelector('[data-field="chatgpt"]').value==='[url]', 'reactivate saved provider template');
+    toggle('chatgpt');
     rows()[2].querySelector('[data-copy]').click();
     check(rows().length===4, 'duplicate');
     rows()[3].querySelector('[data-remove]').click();

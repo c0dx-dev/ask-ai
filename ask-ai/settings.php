@@ -8,6 +8,18 @@ function c0dx_ask_ai_storage( array $settings ): array {
     foreach ( $settings[1] as $i => $provider ) {
         $settings[1][ $i ][0] = C0DX_ASK_AI_PROVIDER_KEYS[ $provider[0] ];
     }
+    // Older builds read the third item as a string, never as a provider map.
+    foreach ( $settings[0] as &$widget ) {
+        foreach ( $widget['questions'] as &$question ) {
+            if ( ! empty( $question[2] ) ) {
+                $question[3] = $question[2];
+                $alice = $question[3]['alice'] ?? null;
+                $question[2] = ! empty( $alice['enabled'] ) ? $alice['text'] : $question[1];
+            }
+        }
+        unset( $question );
+    }
+    unset( $widget );
     return $settings;
 }
 
@@ -23,6 +35,19 @@ function c0dx_ask_ai_settings(): array {
         $saved[2] ??= true;
         $saved[3] ??= [];
         foreach ( $saved[0] as &$widget ) {
+            foreach ( $widget['questions'] as &$question ) {
+                if ( isset( $question[3] ) ) {
+                    $question[2] = $question[3];
+                    unset( $question[3] );
+                } elseif ( isset( $question[2] ) && is_string( $question[2] ) ) {
+                    if ( '' === $question[2] ) {
+                        unset( $question[2] );
+                    } else {
+                        $question[2] = [ 'alice' => [ 'enabled' => true, 'text' => $question[2] ] ];
+                    }
+                }
+            }
+            unset( $question );
             $s = $widget['settings'];
             $widget['active'] ??= 3 !== $s[0];
             $widget['types'] ??= [ [ 'post', 'page', 'product' ][ $s[4] ] ];
@@ -149,14 +174,26 @@ function c0dx_ask_ai_validate( $data ): ?array {
             }
             $label = sanitize_text_field( $pair[0] ?? '' );
             $text = sanitize_textarea_field( $pair[1] ?? '' );
-            if ( ! $label || null === c0dx_ask_ai_prompt( $text, $library ) || ! is_string( $pair[2] ?? '' ) ) {
+            $variants = $pair[2] ?? [];
+            if ( ! $label || null === c0dx_ask_ai_prompt( $text, $library ) || ! is_array( $variants ) ) {
                 return null;
             }
-            $alice = sanitize_textarea_field( $pair[2] ?? '' );
-            if ( '' !== $alice && null === c0dx_ask_ai_prompt( $alice, $library ) ) {
-                return null;
+            $overrides = [];
+            foreach ( $variants as $id => $variant ) {
+                if ( ! isset( $providers[ $id ] ) || ! is_array( $variant ) ||
+                    ! is_bool( $variant['enabled'] ?? null ) || ! is_string( $variant['text'] ?? null ) ) {
+                    return null;
+                }
+                $prompt = sanitize_textarea_field( $variant['text'] );
+                if ( ! $variant['enabled'] && '' === $prompt ) {
+                    continue;
+                }
+                if ( null === c0dx_ask_ai_prompt( $prompt, $library ) ) {
+                    return null;
+                }
+                $overrides[ $id ] = [ 'enabled' => $variant['enabled'], 'text' => $prompt ];
             }
-            $questions[] = '' === $alice ? [ $label, $text ] : [ $label, $text, $alice ];
+            $questions[] = $overrides ? [ $label, $text, $overrides ] : [ $label, $text ];
         }
         $widgets[] = compact( 'key', 'name', 'questions', 'active', 'heading', 'types' ) + [ 'settings' => $s ];
     }

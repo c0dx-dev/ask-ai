@@ -6,7 +6,7 @@
 
 ### English
 
-- Reuse shared text and site fields in questions. Optionally use a separate Alice AI template with a manually written excerpt. Missing values hide only affected questions for the relevant service.
+- Reuse shared text and site fields in questions. Choose separate templates for each service. Saved Alice AI templates are preserved. Missing values hide only affected questions for the relevant service.
 - Override widget display on individual posts and pages. Find the Edit action directly in the widget list and see which widget uses each content type.
 - Manage Ask AI from the main menu or the Settings link on the Plugins screen. Save without reloading the editor.
 - Preview desktop and phone layouts, duplicate or delete widgets, and select multiple public content types per automatic widget.
@@ -14,7 +14,7 @@
 
 ### Русский
 
-- Добавлены общие вставки и отдельный шаблон для Алисы AI. Можно передать вручную заполненный отрывок вместо ссылки. При нехватке данных скрывается только соответствующий вопрос для конкретного сервиса.
+- Добавлены общие вставки и отдельные шаблоны для каждого ИИ-сервиса. Сохранённые шаблоны Алисы AI продолжают работать. Можно передать вручную заполненный отрывок вместо ссылки. При нехватке данных скрывается только соответствующий вопрос для конкретного сервиса.
 - Показ виджета можно настроить для отдельного материала. В списке виджетов появилась ссылка «Редактировать», а у типов материалов указано, какой виджет выводится автоматически.
 - Настройки Ask AI доступны из основного меню и списка плагинов. Сохранение работает без перезагрузки редактора.
 - Добавлены предпросмотр для компьютера и телефона, дублирование и удаление виджетов, автовывод на нескольких публичных типах материалов.

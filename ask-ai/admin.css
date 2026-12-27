@@ -139,8 +139,14 @@
 .c0dx-ask-ai-admin :is(input[type=text],textarea) { font-weight: 400; line-height: 1.5; }
 .c0dx-ask-ai-admin textarea { padding: 8px 10px; }
 .c0dx-ask-ai-admin :is(.description,small) { font-size: 13px; line-height: 1.55; }
-.c0dx-ask-ai-admin .c0dx-ask-ai-alice { display: block; margin: 14px 0; }
-.c0dx-ask-ai-admin [data-variant] { border-left: 3px solid #dcdcde; padding-left: 12px; }
+.c0dx-ask-ai-admin .c0dx-ask-ai-variants { margin: 16px 0 0; }
+.c0dx-ask-ai-variants legend { font-size: 14px; }
+.c0dx-ask-ai-provider { margin-top: 10px; }
+.c0dx-ask-ai-provider [data-clear] { margin-inline-start: 10px; }
+.c0dx-ask-ai-admin [data-prop="key"] { font-family: monospace; }
+.c0dx-ask-ai-admin [data-insert] .c0dx-ask-ai-pair { margin-bottom: 12px; }
+.c0dx-ask-ai-admin [data-insert] .description { margin-top: 0; overflow-wrap: anywhere; }
+.c0dx-ask-ai-admin [data-variant] { margin-top: 10px; border-left: 3px solid #dcdcde; padding-left: 12px; }
 .c0dx-ask-ai-admin [data-length]:not(:empty) { display: block; color: #996800; margin: 12px 0; }
 .c0dx-ask-ai-admin [data-insert] small { display: block; overflow-wrap: anywhere; }
 .c0dx-ask-ai-admin [data-q] > div > .c0dx-ask-ai-line:last-child {

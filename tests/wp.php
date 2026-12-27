@@ -30,7 +30,15 @@ $prompts[3] = [
     [ 'key' => 'source', 'name' => 'Source', 'value' => '[company] [title] [url]' ],
 ];
 $prompts[0][0]['questions'] = [ [ 'Example', '[source]', 'Read [excerpt]' ] ];
+update_option( 'c0dx_ask_ai_widgets', $prompts );
+$before = get_option( 'c0dx_ask_ai_widgets' );
+$prompts = c0dx_ask_ai_settings();
+ask_ai_assert( $before === get_option( 'c0dx_ask_ai_widgets' ) &&
+    [ 'alice' => [ 'enabled' => true, 'text' => 'Read [excerpt]' ] ] === $prompts[0][0]['questions'][0][2], 'read legacy Alice template without rewriting' );
 ask_ai_assert( $prompts === c0dx_ask_ai_validate( $prompts ), 'nested shared text and provider override' );
+$broken = $prompts;
+$broken[0][0]['questions'][0][2]['unknown'] = [ 'enabled' => true, 'text' => '[url]' ];
+ask_ai_assert( null === c0dx_ask_ai_validate( $broken ), 'reject unknown service template' );
 $broken = $prompts;
 $broken[3][0]['value'] = '[source]';
 ask_ai_assert( null === c0dx_ask_ai_validate( $broken ), 'cycle rejected' );
@@ -49,6 +57,14 @@ $sample = c0dx_ask_ai_render();
 preg_match( '/data-c0dx-ask-ai="([^"]+)"/', $sample, $attrs );
 $targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true )[2][0][1];
 ask_ai_assert( 'Read Manual [title]' === $targets['alice'] && str_contains( $targets['chatgpt'], get_permalink( $id ) ), 'service-specific public text' );
+$prompts[0][0]['questions'][0][2]['alice']['enabled'] = false;
+$prompts[0][0]['questions'][0][2]['chatgpt'] = [ 'enabled' => true, 'text' => 'GPT [excerpt]' ];
+$prompts[1] = array_reverse( $prompts[1] );
+update_option( 'c0dx_ask_ai_widgets', c0dx_ask_ai_storage( $prompts ) );
+ask_ai_assert( c0dx_ask_ai_settings() === $prompts, 'preserve inactive template and provider order' );
+preg_match( '/data-c0dx-ask-ai="([^"]+)"/', c0dx_ask_ai_render(), $attrs );
+$targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true )[2][0][1];
+ask_ai_assert( 'GPT Manual [title]' === $targets['chatgpt'] && str_contains( $targets['alice'], get_permalink( $id ) ), 'ChatGPT override and Alice fallback' );
 get_queried_object()->post_excerpt = '';
 update_option( 'c0dx_ask_ai_widgets', $clean );
 $_GET['private_token'] = 'sample-secret';

@@ -99,7 +99,8 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     foreach ( $group['questions'] as $pair ) {
         $prompts = [];
         foreach ( $names as $id ) {
-            $template = 'alice' === $id ? ( $pair[2] ?? $pair[1] ) : $pair[1];
+            $variant = $pair[2][ $id ] ?? null;
+            $template = ! empty( $variant['enabled'] ) ? $variant['text'] : $pair[1];
             $prompt = c0dx_ask_ai_prompt( $template, $library, $context );
             if ( null !== $prompt ) {
                 $prompts[ $id ] = $prompt;

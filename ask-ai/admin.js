@@ -198,7 +198,8 @@
         const token = `[${key}]`, links = [];
         const parents = inserts.filter(row => row.value.includes(token));
         for (const parent of parents) links.push(`[${parent.key}]`);
-        for (const w of widgets) for (const [name,...queries] of w.questions) {
+        for (const w of widgets) for (const [name,base,variants={}] of w.questions) {
+            const queries = [base,...Object.values(variants).map(v=>v.text)];
             if (queries.some(q => q.includes(token) || parents.some(row => q.includes(`[${row.key}]`))))
                 links.push(w.name+' → '+name);
         }
@@ -208,6 +209,11 @@
         get('library-title').textContent = t('Inserts','Вставки') + ' · ' + t('Custom','Пользовательские') + ' (' + inserts.length + ')';
         library.querySelectorAll('[data-insert]').forEach((row,i) => {
             const item = inserts[i], used = usage(item.key);
+            const keyField = row.querySelector('[data-prop="key"]');
+            const help = get('key-help-'+i);
+            help.textContent = keyField.readOnly
+                ? t(`Use [${item.key}] in prompts. You can edit the name and text, but the saved key cannot be changed.`,`В запросах используйте [${item.key}]. После сохранения ключ изменить нельзя. Название и текст можно редактировать.`)
+                : t('Enter company_name without brackets to use [company_name] in prompts. Start with a lowercase Latin letter. Use a–z, digits and underscores. You cannot change the key after saving.','Введите ключ без скобок, например company_name. В запросе он будет выглядеть как [company_name]. Первая буква — строчная латинская. Далее допустимы a–z, цифры и знак подчёркивания. После сохранения ключ изменить нельзя.');
             row.querySelector('summary').textContent = (item.name || t('New insert','Новая вставка')) + (item.key ? `  [${item.key}]` : '');
             row.querySelector('small').textContent = used.length ? t('Used in: ','Используется в → ')+used.join(', ') : t('Not used yet','Пока не используется');
             row.querySelector('[data-remove]').disabled = used.length > 0 && !inserts.some((a,j)=>j!==i && a.key===item.key) && !item.value.includes('['+item.key+']');
@@ -229,8 +235,8 @@
             ${inserts.map((item,i)=>`<details data-insert="${i}"${i===index?' open':''}><summary></summary><div>
                 <div class="c0dx-ask-ai-pair">
                 <label>${t('Name','Название')}<input type="text" data-prop="name" value="${esc(item.name)}"></label>
-                <label>${t('Key without brackets','Ключ без скобок')}<input type="text" maxlength="64" data-prop="key" placeholder="company_name" value="${esc(item.key)}"${JSON.parse(saved)[3].some(x=>x.key===item.key)?' readonly':''}></label></div>
-                <p class="description">${t('Start with a lowercase Latin letter. Use a–z, digits and _. The key is fixed after saving.','Начните со строчной латинской буквы. Допустимы a–z, цифры и _. После сохранения ключ закрепляется.')}</p>
+                <div><label>${t('Insert key','Ключ вставки')}<input type="text" maxlength="64" data-prop="key" aria-describedby="c0dx-ask-ai-key-help-${i}" placeholder="company_name" value="${esc(item.key)}"${JSON.parse(saved)[3].some(x=>x.key===item.key)?' readonly':''}></label>
+                <p class="description" id="c0dx-ask-ai-key-help-${i}"></p></div></div>
                 <label>${t('Value or text','Значение или текст')}<textarea data-prop="value" rows="3">${esc(item.value)}</textarea></label>
                 <div class="c0dx-ask-ai-line">${picker()}<button class="button-link" data-duplicate>${t('Duplicate','Дублировать')}</button>
                 <button class="button-link button-link-delete" data-remove>${t('Delete','Удалить')}</button></div><small></small>
@@ -291,26 +297,39 @@
     }
     function promptField(value, variant) {
         return `<div data-prompt="${variant}">
-            <label>${variant ? t('Alice AI template (optional)','Шаблон для Алисы AI (необязательно)') : t('Prompt template','Шаблон запроса')}
-            <textarea rows="${variant ? 2 : 3}" data-field="${variant+1}">${esc(value)}</textarea></label>
+            <label>${variant ? t('Prompt for ','Шаблон запроса · ')+label(variant) : t('Prompt template','Шаблон запроса')}
+            <textarea rows="${variant ? 2 : 3}" data-field="${variant||1}">${esc(value)}</textarea></label>
             <div class="c0dx-ask-ai-line">${picker()}
                 ${['url','title','excerpt'].map(k=>`<button class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}
             </div></div>`;
     }
 
+    function providerFields(variants) {
+        return `<fieldset class="c0dx-ask-ai-variants">
+            <legend>${t('Service-specific prompts','Отдельные запросы для ИИ')}</legend>
+            <p class="description">${t('Unchecked services use the main prompt. Unchecking keeps the separate text for later.','Без галочки сервис использует основной шаблон. Если снять галочку, отдельный текст сохранится на будущее.')}</p>
+            ${providers.map(([id])=>{
+                const v = variants[id];
+                return `<div class="c0dx-ask-ai-provider">
+                    <label><input type="checkbox" data-service="${id}"${checked(v?.enabled)}> ${label(id)}</label>
+                    <div data-variant="${id}"${v?.enabled?'':' hidden'}>${promptField(v?.text||'',id)}
+                    <p class="description">${t('Use [excerpt] instead of [url] to send a summary without a link.','Чтобы передать отрывок без ссылки, используйте [excerpt] вместо [url].')}</p></div>
+                    <button class="button-link button-link-delete" data-clear="${id}"${!v?.text||v.enabled?' hidden':''}>${t('Delete saved template','Удалить сохранённый шаблон')}</button>
+                </div>`;
+            }).join('')}
+        </fieldset>`;
+    }
     function questionFields(w, index) {
         const many = w.questions.length > 1;
         return `<div class="c0dx-ask-ai-line"><h3>${t('Questions','Вопросы')}</h3>
             <button class="button" id="c0dx-ask-ai-add">${t('Add question','Добавить вопрос')}</button></div>
             <p>${many ? t('Visitors choose a service first, then a question. With one service, questions appear immediately.','Посетитель выбирает сервис, затем вопрос. Если сервис один, вопросы видны сразу.') : t('The service button opens the chat directly.','При одном вопросе кнопка сервиса сразу открывает чат.')}</p>
-            <div id="c0dx-ask-ai-items">${w.questions.map(([name,query,alice],i) =>
+            <div id="c0dx-ask-ai-items">${w.questions.map(([name,query,variants={}],i) =>
             `<details data-q="${i}"${index===i?' open':''}><summary>${i+1}. ${esc(name)}</summary><div>
                 <label>${t('Question label','Название вопроса')}<input type="text" value="${esc(name)}"></label>
                 ${promptField(query,0)}
                 <p class="description">${t('Include [url] or [excerpt]. Only a manually written excerpt is used. If a required value is missing, the question is hidden for that service.','Добавьте [url] или [excerpt]. Берётся только заполненное поле «Отрывок». Если нужных данных нет, вопрос для этого сервиса скроется.')}</p>
-                <label class="c0dx-ask-ai-alice"><input type="checkbox" data-alice${checked(!!alice)}> ${t('Separate prompt for Alice AI','Отдельный запрос для Алисы AI')}</label>
-                <div data-variant${alice?'':' hidden'}>${promptField(alice||'',1)}
-                    <p class="description">${t('Use [excerpt] instead of [url] to send a summary without a link. Leave blank for the main template.','Чтобы передать отрывок без ссылки, используйте [excerpt] вместо [url]. При пустом шаблоне используется основной запрос.')}</p></div>
+                ${providerFields(variants)}
                 <small data-length></small>
                 <div class="c0dx-ask-ai-line">${arrows(i,w.questions.length,t('question ','вопрос ')+(i+1))}
                     <button class="button-link" data-duplicate>${t('Duplicate','Дублировать')}</button>
@@ -355,15 +374,24 @@
         if (b.matches('[data-picker]')) return;
         if (d) {
             const i = +d.dataset.q;
-            if (b.hasAttribute('data-alice')) {
-                const panel = d.querySelector('[data-variant]');
-                panel.hidden = !b.checked;
-                if (b.checked) panel.querySelector('textarea').focus();
-                else {
-                    panel.querySelector('textarea').value = '';
-                    w.questions[i].length = 2;
+            const q = w.questions[i];
+            const provider = b.closest('.c0dx-ask-ai-provider');
+            if (provider) {
+                const panel = provider.querySelector('[data-variant]');
+                const id = panel.dataset.variant;
+                const field = panel.querySelector('textarea');
+                const on = provider.querySelector('[data-service]').checked;
+                if (b.dataset.service) panel.hidden = !on;
+                provider.querySelector('[data-clear]').hidden = on || !field.value;
+                if (on || field.value) {
+                    q[2] ??= {};
+                    q[2][id] = {enabled:on,text:field.value};
+                } else if (q[2]) {
+                    delete q[2][id];
+                    if (!Object.keys(q[2]).length) q.pop();
                 }
-            } else w.questions[i][Number(b.dataset.field||0)] = b.value;
+                if (on && b.dataset.service) field.focus();
+            } else q[Number(b.dataset.field||0)] = b.value;
             d.querySelector('summary').textContent = (i+1) + '. ' + w.questions[i][0];
         } else if (b === get('active')) {
             w.active = b.checked;
@@ -391,6 +419,13 @@
     editor.onclick = async e => {
         const b = e.target.closest('button');
         if (!b) return;
+        if (b.dataset.clear) {
+            const field = b.closest('.c0dx-ask-ai-provider').querySelector('textarea');
+            field.closest('[data-variant]').hidden = true;
+            field.value = '';
+            field.dispatchEvent(new Event('input',{bubbles:true}));
+            return;
+        }
         if (b.hasAttribute('data-snippet')) {
             const code = b.parentElement.nextElementSibling;
             try {
@@ -425,7 +460,7 @@
             if (b.dataset.step) {
                 move(questions,i,+b.dataset.step);
                 i += +b.dataset.step;
-            } else if (b.hasAttribute('data-duplicate')) questions.splice(i+1,0,questions[i++].slice());
+            } else if (b.hasAttribute('data-duplicate')) questions.splice(i+1,0,clone(questions[i++]));
             else if (b.hasAttribute('data-delete') && questions.length>1) {
                 questions.splice(i,1);
                 i = Math.min(i,questions.length-1);
@@ -466,7 +501,7 @@
             let long = false;
             for (const id of selected()) {
                 try {
-                    const sample = expand(id==='alice' && q[2] ? q[2] : q[1]);
+                    const sample = expand(q[2]?.[id]?.enabled ? q[2][id].text : q[1]);
                     if (root.c0dxAskAiDestination(id,sample).length > 2000) long = true;
                 } catch { /* Validation focuses the invalid field on save. */ }
             }
@@ -486,6 +521,8 @@
         const field = root.querySelector(selector);
         const d = field.closest('details');
         if (d) d.open = true;
+        const panel = field.closest('[data-variant]');
+        if (panel) panel.hidden = false;
         field.scrollIntoView({block:'center'});
         field.focus();
         message(text,true);
@@ -509,12 +546,12 @@
                     else return invalid(w,`[data-offset="${i}"]`,t('Enter an integer from 0 to 96','Укажите целое число от 0 до 96'));
                 }
             }
-            for (const [j,[name,query,alice]] of w.questions.entries()) {
+            for (const [j,[name,query,variants={}]] of w.questions.entries()) {
                 const field = `[data-q="${j}"] `;
                 if (!name.trim()) return invalid(w,field+'input',t('Enter a question label','Введите название вопроса'));
-                for (const [i,value] of [query,alice].entries()) {
-                    if (i && !value?.trim()) continue;
-                    const target = field + '[data-field="'+(i+1)+'"]';
+                const fields = [['1',query],...Object.entries(variants).map(([id,v])=>[id,v.text])];
+                for (const [id,value] of fields) {
+                    const target = field + '[data-field="'+id+'"]';
                     try {
                         if (!/\[(url|excerpt)\]/.test(expand(value)))
                             return invalid(w,target,t('Include [url] or [excerpt]','Добавьте [url] или [excerpt]'));
