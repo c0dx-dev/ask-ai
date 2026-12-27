@@ -54,7 +54,11 @@ jobs:
           wp eval-file "$GITHUB_WORKSPACE/tests/wp.php"
           for lang in en ru; do
             google-chrome --headless --disable-gpu --disable-background-networking --dump-dom "file://$PWD/settings-$lang.html" > rendered.html
-            grep -q 'data-test="passed"' rendered.html
+            if ! grep -q 'data-test="passed"' rendered.html; then
+              echo "Settings test failed ($lang)"
+              grep -o 'data-failed="[^"]*"' rendered.html || true
+              exit 1
+            fi
             echo "OK settings preview and validation ($lang)"
           done
       - uses: actions/upload-artifact@v7

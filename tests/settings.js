@@ -1,6 +1,6 @@
 (() => {
     const get = id => document.getElementById('c0dx-ask-ai-' + id);
-    const check = (val, msg) => { if (!val) throw Error(msg); };
+    const check = (val, msg) => { if (!val) { document.body.dataset.failed = msg; throw Error(msg); } };
     const ru = location.pathname.endsWith('settings-ru.html');
     check(document.querySelector('.c0dx-ask-ai-admin').lang === (ru ? 'ru' : 'en'), 'site language');
     check(get('items').textContent.includes(ru ? 'Шаблон запроса' : 'Prompt template'), 'editor');
