@@ -12,6 +12,7 @@ $bad = $config;
 $bad[0][0]['questions'][0][1] = '[url] [unknown]';
 ask_ai_assert( null === c0dx_ask_ai_validate( $bad ), 'unknown placeholder' );
 $bad = $config;
+$bad[0][1]['types'] = [ 'page', 'post' ];
 $bad[0][1]['settings'] = $bad[0][0]['settings'];
 $bad[0][0]['settings'][0] = $bad[0][1]['settings'][0] = 1;
 ask_ai_assert( null === c0dx_ask_ai_validate( $bad ), 'conflicting rules' );
@@ -20,6 +21,9 @@ wp_set_current_user( 0 );
 wp( 'p=' . $id );
 the_post();
 ask_ai_assert( false === strpos( apply_filters( 'the_content', 'Body' ), 'data-c0dx-ask-ai' ), 'manual by default' );
+ask_ai_assert( ! $config[2] && '' === do_shortcode( '[c0dx_ask_ai]' ), 'all output off on a new site' );
+$clean[2] = true;
+update_option( 'c0dx_ask_ai_widgets', $clean );
 $_GET['private_token'] = 'sample-secret';
 $html = do_shortcode( '[c0dx_ask_ai group="articles"]' );
 ask_ai_assert( str_contains( $html, 'data-c0dx-ask-ai=' ) && ! str_contains( $html, 'sample-secret' ), 'public permalink only' );
@@ -30,6 +34,25 @@ ask_ai_assert( c0dx_ask_ai_settings() === $clean, 'option round trip' );
 $auto = apply_filters( 'the_content', 'Body' );
 ask_ai_assert( str_starts_with( $auto, '<div class="c0dx-ask-ai"' ), 'before content' );
 ask_ai_assert( 1 === substr_count( apply_filters( 'the_content', '[c0dx_ask_ai]' ), 'data-c0dx-ask-ai=' ), 'avoid duplicate' );
+register_post_type( 'portfolio', [ 'public' => true, 'label' => 'Portfolio' ] );
+register_post_type( 'private_demo', [ 'public' => false ] );
+$types = c0dx_ask_ai_types();
+ask_ai_assert( isset( $types['portfolio'], $types['page'], $types['post'] ) &&
+    ! isset( $types['private_demo'] ) && ! isset( $types['attachment'] ), 'public types' );
+$clean[0][0]['types'] = [ 'portfolio', 'post' ];
+$clean[0][0]['heading'] = 'Custom heading';
+ask_ai_assert( $clean === c0dx_ask_ai_validate( $clean ), 'multiple types' );
+update_option( 'c0dx_ask_ai_widgets', $clean );
+get_queried_object()->post_type = 'portfolio';
+ask_ai_assert( 'articles' === c0dx_ask_ai_auto( false )['key'], 'automatic custom type' );
+get_queried_object()->post_type = 'post';
+unregister_post_type( 'portfolio' );
+ask_ai_assert( $clean === c0dx_ask_ai_validate( $clean ), 'preserve temporarily unavailable type' );
+$clean[0][0]['active'] = false;
+update_option( 'c0dx_ask_ai_widgets', $clean );
+ask_ai_assert( ! c0dx_ask_ai_auto( false ) && '' === c0dx_ask_ai_render(), 'disabled widget' );
+$clean[0][0]['active'] = true;
+update_option( 'c0dx_ask_ai_widgets', $clean );
 get_queried_object()->post_password = 'protected';
 ask_ai_assert( '' === c0dx_ask_ai_render(), 'protected post' );
 delete_option( 'c0dx_ask_ai_widgets' );
@@ -103,3 +126,49 @@ foreach ( [ 'kk', 'en_US' ] as $site_locale ) {
 }
 delete_option( 'c0dx_ask_ai_widgets' );
 remove_filter( 'pre_option_WPLANG', $override );
+
+
+// Simulate data saved before independent visibility and multiple post types.
+unset( $legacy[2] );
+foreach ( $legacy[0] as &$old_widget ) {
+    unset( $old_widget['types'], $old_widget['active'], $old_widget['heading'] );
+}
+unset( $old_widget );
+$legacy[0][0]['settings'][0] = 2;
+$legacy[0][1]['settings'][0] = 3;
+update_option( 'c0dx_ask_ai_widgets', $legacy );
+$migrated = c0dx_ask_ai_settings();
+ask_ai_assert( $migrated[2] && ! $migrated[0][1]['active'] && [ 'post' ] === $migrated[0][0]['types']
+    && 2 === $migrated[0][0]['settings'][0] && $legacy === get_option( 'c0dx_ask_ai_widgets' ), 'read legacy without writing' );
+delete_option( 'c0dx_ask_ai_widgets' );
+$links = apply_filters( 'plugin_action_links_ask-ai/ask-ai.php', [] );
+ask_ai_assert( str_contains( implode( '', $links ), 'admin.php?page=ask-ai' ), 'settings link' );
+
+// Exercise the authenticated AJAX action through the real WP JSON helpers.
+add_filter( 'wp_doing_ajax', '__return_true' );
+add_filter( 'wp_die_ajax_handler', static function () {
+    return static function () { throw new RuntimeException( 'json_complete' ); };
+} );
+function ask_ai_request( $payload, $nonce ) {
+    $_REQUEST['nonce'] = $nonce;
+    $_POST['widgets'] = wp_slash( wp_json_encode( $payload ) );
+    ob_start();
+    try {
+        do_action( 'wp_ajax_c0dx_ask_ai_save' );
+    } catch ( RuntimeException $e ) {
+        if ( 'json_complete' !== $e->getMessage() ) {
+            throw $e;
+        }
+    }
+    return json_decode( ob_get_clean(), true );
+}
+$nonce = wp_create_nonce( 'c0dx_ask_ai_save' );
+ask_ai_assert( false === ask_ai_request( $config, 'invalid' )['success'], 'reject invalid nonce' );
+wp_set_current_user( 0 );
+ask_ai_assert( false === ask_ai_request( $config, wp_create_nonce( 'c0dx_ask_ai_save' ) )['success'], 'reject missing capability' );
+wp_set_current_user( 1 );
+ask_ai_assert( false === ask_ai_request( $bad, $nonce )['success'] && ! get_option( 'c0dx_ask_ai_widgets' ), 'reject conflict without mutation' );
+ask_ai_assert( true === ask_ai_request( $migrated, $nonce )['success'] && c0dx_ask_ai_settings() == $migrated, 'save through AJAX' );
+$config[0] = [];
+ask_ai_assert( true === ask_ai_request( $config, $nonce )['success'] && [] === c0dx_ask_ai_settings()[0], 'delete all widgets' );
+delete_option( 'c0dx_ask_ai_widgets' );

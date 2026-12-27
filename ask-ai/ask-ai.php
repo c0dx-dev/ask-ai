@@ -69,10 +69,10 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     if ( ! $post ) {
         return '';
     }
-    [ $groups, $services ] = c0dx_ask_ai_settings();
+    [ $groups, $services, $enabled ] = c0dx_ask_ai_settings();
     $names = array_column( array_filter( $services, static fn( $p ) => $p[1] ), 0 );
     $group = array_column( $groups, null, 'key' )[ $key ] ?? null;
-    if ( ! $names || ! $group || 3 === $group['settings'][0] ) {
+    if ( ! $enabled || ! $names || ! $group || ! $group['active'] ) {
         return '';
     }
     $context = c0dx_ask_ai_context( $post );
@@ -83,9 +83,9 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     foreach ( $group['questions'] as [ $label, $template ] ) {
         $questions[] = [ $label, strtr( $template, $context ) ];
     }
-    $data = [ $names, $group['settings'], $questions, c0dx_ask_ai_language() ];
+    $data = [ $names, $group['settings'], $questions, c0dx_ask_ai_language(), $group['heading'] ];
     wp_enqueue_style( 'c0dx-ask-ai', plugins_url( 'widget.css', __FILE__ ), [], '0.1.0' );
-    wp_enqueue_script( 'c0dx-ask-ai', plugins_url( 'widget.js', __FILE__ ), [], '0.1.0-i18n', true );
+    wp_enqueue_script( 'c0dx-ask-ai', plugins_url( 'widget.js', __FILE__ ), [], filemtime( __DIR__ . '/widget.js' ), true );
     return sprintf(
         '<div class="c0dx-ask-ai" data-c0dx-ask-ai="%s" data-c0dx-ask-ai-key="%s"></div>',
         esc_attr( wp_json_encode( $data ) ), esc_attr( $key )
@@ -102,10 +102,14 @@ function c0dx_ask_ai_auto( bool $floating ): ?array {
     if ( ! $post || has_shortcode( $post->post_content, 'c0dx_ask_ai' ) ) {
         return null;
     }
-    foreach ( c0dx_ask_ai_settings()[0] as $group ) {
+    $settings = c0dx_ask_ai_settings();
+    if ( ! $settings[2] || ! isset( c0dx_ask_ai_types()[ $post->post_type ] ) ) {
+        return null;
+    }
+    foreach ( $settings[0] as $group ) {
         $s = $group['settings'];
         if ( in_array( $s[0], [ 1, 2 ], true ) && $floating === (bool) $s[3] &&
-            $post->post_type === [ 'post', 'page', 'product' ][ $s[4] ] ) {
+            $group['active'] && in_array( $post->post_type, $group['types'], true ) ) {
             return $group;
         }
     }

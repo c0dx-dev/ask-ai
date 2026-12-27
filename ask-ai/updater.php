@@ -183,7 +183,7 @@ final class C0DX_Ask_AI_Updater {
             // In network admin the plugin settings belong to a site, not a network screen.
             // Network context may not have Ask AI active on the current site.
             if ( function_exists( 'is_plugin_active' ) && is_plugin_active( self::PLUGIN ) ) {
-                $actions['c0dx_ask_ai_settings'] = '<a href="' . esc_url( admin_url( 'options-general.php?page=ask-ai' ) ) .
+                $actions['c0dx_ask_ai_settings'] = '<a href="' . esc_url( admin_url( 'admin.php?page=ask-ai' ) ) .
                     '" target="_parent">' . esc_html__( 'Return to Ask AI settings', 'ask-ai' ) . '</a>';
             }
         }
@@ -199,7 +199,12 @@ final class C0DX_Ask_AI_Updater {
         $channel = 'testing' === self::channel() ? __( 'Testing', 'ask-ai' ) : __( 'Stable', 'ask-ai' );
         $url = self::native_update_url( $status );
         echo '<p><strong>GitHub · ' . esc_html( $version . ' · ' . $channel ) . '</strong> — ';
-        echo esc_html( self::status_message( $status ) ) . ' ';
+        echo esc_html( self::status_message( $status ) ) . '</p>';
+        if ( $status['checked_at'] ) {
+            echo '<p>' . esc_html__( 'Last checked', 'ask-ai' ) . ' · ' .
+                esc_html( wp_date( get_option( 'date_format' ) . ' H:i', $status['checked_at'] ) ) . '</p>';
+        }
+        echo '<p>';
         echo '<a class="button" href="' . esc_url( self::check_url( 'settings' ) ) . '">' . esc_html__( 'Check for updates', 'ask-ai' ) . '</a> ';
         if ( $url ) {
             echo '<a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html__( 'Update', 'ask-ai' ) . '</a>';
@@ -366,7 +371,7 @@ final class C0DX_Ask_AI_Updater {
         delete_site_transient( 'update_plugins' );
         wp_update_plugins();
         $settings = isset( $_GET['return_to'] ) && 'settings' === $_GET['return_to'] && current_user_can( 'manage_options' );
-        $destination = $settings ? admin_url( 'options-general.php?page=ask-ai' ) : ( is_multisite() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' ) );
+        $destination = $settings ? admin_url( 'admin.php?page=ask-ai' ) : ( is_multisite() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' ) );
         wp_safe_redirect( add_query_arg( 'c0dx_ask_ai_checked', '1', $destination ) );
         exit;
     }
