@@ -62,7 +62,7 @@
             }
             for (const [k,v] of Object.entries(vars)) put(k,v);
         }
-        if (design.colors || style==='brand') root.classList.add(prefix+'color');
+        if (design.colors!==false || style==='brand') root.classList.add(prefix+'color');
         if (design.hideNames) root.classList.add(prefix+'compact');
         const mobile = () => simulate ? root.parentElement?.clientWidth<=480 : window.matchMedia?.('(max-width: 600px)').matches;
         const phone = design.mobile || 'same';
@@ -93,6 +93,7 @@
                 function update(){
                     const bounds=anchor.getBoundingClientRect();
                     const passed=bounds.bottom < (view ? view.getBoundingClientRect().top : 0);
+                    if(view && passed)shell.style.transform='translateY('+view.scrollTop+'px)';
                     if(passed===!shell.hidden)return;
                     shell.hidden=!passed;
                     if(passed){
@@ -106,7 +107,11 @@
                 if(typeof IntersectionObserver!=='undefined'){
                     const observer=new IntersectionObserver(update,{root:view});
                     observer.observe(anchor);
-                    root.c0dxDispose=()=>observer.disconnect();
+                    view?.addEventListener('scroll',update,{passive:true});
+                    root.c0dxDispose=()=>{
+                        observer.disconnect();
+                        view?.removeEventListener('scroll',update);
+                    };
                 }
             }else toggle(false);
         }

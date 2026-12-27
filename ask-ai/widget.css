@@ -112,3 +112,5 @@
 @media(pointer:coarse){.c0dx-ask-ai button{min-width:44px;min-height:44px}}
 @media(max-width:600px){.c0dx-ask-ai-compact button .c0dx-ask-ai-name{display:none}}
 @container (max-width:400px){.c0dx-ask-ai-compact button .c0dx-ask-ai-name{display:none}}
+
+.c0dx-ask-ai-floating .c0dx-ask-ai-popup {position:static;flex-basis:100%}

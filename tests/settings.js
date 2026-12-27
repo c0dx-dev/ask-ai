@@ -84,5 +84,45 @@
     get('undo').click();
     get('confirm').click();
     check(get('save').disabled && rows().length===3, 'undo');
+    const set = (field,value) => {
+        field.value=value;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    rows()[2].querySelector('[data-edit]').click();
+    const mode = document.querySelector('[data-free="mode"]');
+    set(mode,'both');
+    screen.querySelector('button').click();
+    screen.querySelector('.c0dx-ask-ai-row button').click();
+    const question=screen.querySelector('input');
+    const literal='<b>plain text</b> [url] ?x=5 & "quotes"';
+    set(question,literal);
+    screen.querySelector('.c0dx-ask-ai-input button').click();
+    check(get('result').textContent.includes(literal)&&!get('result').querySelector('b'),'literal visitor text');
+    document.querySelector('[data-designer]').click();
+    const studio=get('designer');
+    const control=k=>studio.querySelector('[data-look="'+k+'"]');
+    const action=k=>studio.querySelector('[data-action="'+k+'"]').click();
+    set(control('radius'),'9');
+    action('scope0');
+    set(control('style'),'brand');
+    action('scope3');
+    check(control('radius').value==='9'&&control('style').value==='brand','inherit and override');
+    action('gallery');
+    check(studio.querySelectorAll('[data-tile]').length===70,'gallery variants');
+    studio.querySelector('[data-style-name]').value='Example style';
+    action('store');
+    check(studio.querySelector('[data-styles]').options.length===1,'style saved in draft');
+    window.fetch=async (url,{body})=>{
+        payload=JSON.parse(body.get('widgets'));
+        return {ok:true,json:async()=>({success:true,data:payload})};
+    };
+    await get('save').onclick();
+    check(payload[0][2].input.mode==='both' && payload[4].common.style==='brand' &&
+          !JSON.stringify(payload).includes('plain text'),'exclude visitor input from AJAX');
+    action('scope3');
+    studio.querySelector('[data-inherit="radius"]').click();
+    check(control('radius').value==='50','restore inherited radius');
+    get('undo').click();get('confirm').click();
+    check(control('radius').value==='9','undo design');
     document.body.dataset.test = 'passed';
 })();

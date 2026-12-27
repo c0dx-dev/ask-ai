@@ -51,6 +51,7 @@ function c0dx_ask_ai_admin(): void {
     $plugin = get_file_data( __DIR__ . '/ask-ai.php', [ 'version' => 'Version' ] );
     $config = [
         'settings' => c0dx_ask_ai_settings(),
+        'schema' => c0dx_ask_ai_design_schema(),
         'types'    => (object) c0dx_ask_ai_types(),
         'examples' => c0dx_ask_ai_defaults()[0],
         'nonce'    => wp_create_nonce( 'c0dx_ask_ai_save' ),
@@ -75,6 +76,9 @@ function c0dx_ask_ai_admin(): void {
             </div>
         </header>
         <div id="c0dx-ask-ai-work">
+            <nav id="c0dx-ask-ai-tabs" class="nav-tab-wrapper"></nav>
+            <div id="c0dx-ask-ai-designer" hidden></div>
+            <div id="c0dx-ask-ai-general">
             <div class="c0dx-ask-ai-grid c0dx-ask-ai-summary">
                 <article>
                     <h2><?php esc_html_e( 'Plugin status', 'ask-ai' ); ?></h2>
@@ -124,6 +128,7 @@ function c0dx_ask_ai_admin(): void {
                     <p id="c0dx-ask-ai-placement"></p>
                     <p class="description"><?php esc_html_e( 'Check placement in your theme, especially near menus and contact buttons.', 'ask-ai' ); ?></p>
                 </article></aside>
+            </div>
             </div>
         </div>
         <footer class="c0dx-ask-ai-line">

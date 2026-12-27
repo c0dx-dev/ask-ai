@@ -75,6 +75,27 @@ $targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), tr
 ask_ai_assert( 'GPT Manual [title]' === $targets['chatgpt'] && str_contains( $targets['alice'], get_permalink( $id ) ), 'ChatGPT override and Alice fallback' );
 get_queried_object()->post_excerpt = '';
 update_option( 'c0dx_ask_ai_widgets', $clean );
+$custom = $clean;
+$custom[4] = [ 'common' => [ 'style' => 'soft', 'radius' => 12 ], 'styles' => [] ];
+$custom[0][0]['design'] = [ 'radius' => 4 ];
+$custom[0][0]['input'] = [
+    'mode' => 'own', 'limit' => 400, 'multi' => true, 'required' => false,
+    'fallback' => 0, 'placeholder' => '<b>Ask</b>',
+    'templates' => [
+        'default' => [ 'enabled' => true, 'text' => '[question] [url]' ],
+        'alice' => [ 'enabled' => true, 'text' => '[excerpt] [question]' ],
+    ],
+];
+$clean_custom = c0dx_ask_ai_validate( $custom );
+ask_ai_assert( 'Ask' === $clean_custom[0][0]['input']['placeholder'], 'plain placeholder' );
+update_option( 'c0dx_ask_ai_widgets', c0dx_ask_ai_storage( $clean_custom ) );
+preg_match( '/data-c0dx-ask-ai="([^"]+)"/', c0dx_ask_ai_render(), $attrs );
+$view = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true );
+ask_ai_assert( [ 'chatgpt' ] === $view[0] && [] === $view[2] && 'soft' === $view[5]['style'] && 4 === $view[5]['radius'] &&
+    isset( $view[6]['parts']['chatgpt'], $view[6]['backup']['chatgpt'] ), 'own-only context and appearance' );
+$custom[0][0]['input']['limit'] = 99999;
+ask_ai_assert( null === c0dx_ask_ai_validate( $custom ), 'validate limit on server' );
+update_option( 'c0dx_ask_ai_widgets', $clean );
 $_GET['private_token'] = 'sample-secret';
 $html = do_shortcode( '[c0dx_ask_ai group="articles"]' );
 ask_ai_assert( str_contains( $html, 'data-c0dx-ask-ai=' ) && ! str_contains( $html, 'sample-secret' ), 'public permalink only' );
