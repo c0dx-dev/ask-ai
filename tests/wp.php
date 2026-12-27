@@ -24,6 +24,33 @@ ask_ai_assert( false === strpos( apply_filters( 'the_content', 'Body' ), 'data-c
 ask_ai_assert( ! $config[2] && '' === do_shortcode( '[c0dx_ask_ai]' ), 'all output off on a new site' );
 $clean[2] = true;
 update_option( 'c0dx_ask_ai_widgets', $clean );
+$prompts = $clean;
+$prompts[3] = [
+    [ 'key' => 'company', 'name' => 'Company', 'value' => 'A & B' ],
+    [ 'key' => 'source', 'name' => 'Source', 'value' => '[company] [title] [url]' ],
+];
+$prompts[0][0]['questions'] = [ [ 'Example', '[source]', 'Read [excerpt]' ] ];
+ask_ai_assert( $prompts === c0dx_ask_ai_validate( $prompts ), 'nested shared text and provider override' );
+$broken = $prompts;
+$broken[3][0]['value'] = '[source]';
+ask_ai_assert( null === c0dx_ask_ai_validate( $broken ), 'cycle rejected' );
+$broken = $prompts;
+$broken[3][0]['key'] = 'url';
+ask_ai_assert( null === c0dx_ask_ai_validate( $broken ), 'reserved key' );
+$broken = $prompts;
+unset( $broken[3][0] );
+ask_ai_assert( null === c0dx_ask_ai_validate( $broken ), 'missing dependency' );
+ask_ai_assert( '[url] en' === c0dx_ask_ai_prompt( '[excerpt] [lang]', [], [ '[excerpt]' => '[url]', '[lang]' => 'en' ] ), 'literal context and legacy lang' );
+update_option( 'c0dx_ask_ai_widgets', $prompts );
+$sample = c0dx_ask_ai_render();
+ask_ai_assert( str_contains( $sample, 'chatgpt' ) && ! str_contains( $sample, 'alice' ), 'no automatic excerpt or URL fallback' );
+get_queried_object()->post_excerpt = '<b>Manual</b> [title]';
+$sample = c0dx_ask_ai_render();
+preg_match( '/data-c0dx-ask-ai="([^"]+)"/', $sample, $attrs );
+$targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true )[2][0][1];
+ask_ai_assert( 'Read Manual [title]' === $targets['alice'] && str_contains( $targets['chatgpt'], get_permalink( $id ) ), 'service-specific public text' );
+get_queried_object()->post_excerpt = '';
+update_option( 'c0dx_ask_ai_widgets', $clean );
 $_GET['private_token'] = 'sample-secret';
 $html = do_shortcode( '[c0dx_ask_ai group="articles"]' );
 ask_ai_assert( str_contains( $html, 'data-c0dx-ask-ai=' ) && ! str_contains( $html, 'sample-secret' ), 'public permalink only' );
@@ -167,7 +194,7 @@ remove_filter( 'pre_option_WPLANG', $override );
 
 
 // Simulate data saved before independent visibility and multiple post types.
-unset( $legacy[2] );
+unset( $legacy[2], $legacy[3] );
 foreach ( $legacy[0] as &$old_widget ) {
     unset( $old_widget['types'], $old_widget['active'], $old_widget['heading'] );
 }

@@ -21,6 +21,7 @@ function c0dx_ask_ai_settings(): array {
         }
         // Existing installations keep their previous visibility. New installs opt in.
         $saved[2] ??= true;
+        $saved[3] ??= [];
         foreach ( $saved[0] as &$widget ) {
             $s = $widget['settings'];
             $widget['active'] ??= 3 !== $s[0];
@@ -57,6 +58,7 @@ function c0dx_ask_ai_defaults(): array {
         ],
         [ [ 'chatgpt', true ], [ 'alice', true ] ],
         false,
+        [],
     ];
 }
 
@@ -75,6 +77,11 @@ function c0dx_ask_ai_validate( $data ): ?array {
         ! is_array( $data[1] ?? null ) || count( $data[1] ) !== 2 ) {
         return null;
     }
+    $inserts = c0dx_ask_ai_inserts( $data[3] ?? [] );
+    if ( null === $inserts ) {
+        return null;
+    }
+    $library = array_column( $inserts, 'value', 'key' );
     $providers = $keys = $rules = $widgets = [];
     foreach ( $data[1] as $p ) {
         if ( ! is_array( $p ) || ! is_string( $p[0] ?? null ) || ! isset( C0DX_ASK_AI_PROVIDER_KEYS[ $p[0] ] ) ||
@@ -142,13 +149,16 @@ function c0dx_ask_ai_validate( $data ): ?array {
             }
             $label = sanitize_text_field( $pair[0] ?? '' );
             $text = sanitize_textarea_field( $pair[1] ?? '' );
-            if ( ! $label || ! str_contains( $text, '[url]' ) ||
-                preg_match( '/[\[\]]/', str_replace( [ '[url]', '[title]', '[site_name]', '[lang]' ], '', $text ) ) ) {
+            if ( ! $label || null === c0dx_ask_ai_prompt( $text, $library ) || ! is_string( $pair[2] ?? '' ) ) {
                 return null;
             }
-            $questions[] = [ $label, $text ];
+            $alice = sanitize_textarea_field( $pair[2] ?? '' );
+            if ( '' !== $alice && null === c0dx_ask_ai_prompt( $alice, $library ) ) {
+                return null;
+            }
+            $questions[] = '' === $alice ? [ $label, $text ] : [ $label, $text, $alice ];
         }
         $widgets[] = compact( 'key', 'name', 'questions', 'active', 'heading', 'types' ) + [ 'settings' => $s ];
     }
-    return [ $widgets, array_values( $providers ), $data[2] ];
+    return [ $widgets, array_values( $providers ), $data[2], $inserts ];
 }

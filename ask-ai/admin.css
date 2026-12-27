@@ -19,7 +19,7 @@
 .c0dx-ask-ai-admin textarea { min-height: 85px; }
 .c0dx-ask-ai-admin details { border: 1px solid #dcdcde; margin-bottom: 10px; }
 .c0dx-ask-ai-admin details > div { padding: 12px; }
-.c0dx-ask-ai-admin details button { margin: 4px 5px 0 0; }
+
 .c0dx-ask-ai-admin summary { padding: 10px; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
 .c0dx-ask-ai-admin code { display: block; padding: 8px; margin: 5px 0; overflow-wrap: anywhere; user-select: all; }
 .c0dx-ask-ai-admin [hidden] { display: none !important; }
@@ -114,3 +114,38 @@
 }
 .c0dx-ask-ai-types label > span:first-child { min-width: 140px; }
 .c0dx-ask-ai-types .description { flex: 1 1 240px; overflow-wrap: anywhere; }
+
+#c0dx-ask-ai-library {
+    background: white;
+    margin-bottom: 16px;
+    border-color: #c3c4c7;
+}
+#c0dx-ask-ai-library > summary { padding: 16px; font-size: 15px; }
+#c0dx-ask-ai-inserts { padding: 0 16px 16px; }
+.c0dx-ask-ai-admin details[open] > summary { border-bottom: 1px solid #dcdcde; }
+.c0dx-ask-ai-admin details summary:hover { color: var(--ask-accent); }
+.c0dx-ask-ai-admin details .c0dx-ask-ai-line {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 6px 0 10px;
+}
+.c0dx-ask-ai-admin details .c0dx-ask-ai-line > :is(button,select) { margin: 0; }
+.c0dx-ask-ai-admin [data-picker] { width: 185px; max-width: 100%; }
+.c0dx-ask-ai-admin [data-token] { font-family: monospace; font-size: 13px; }
+.c0dx-ask-ai-tokens { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.c0dx-ask-ai-tokens code { display: inline-block; margin: 0; padding: 3px 6px; }
+.c0dx-ask-ai-admin :is([data-q],[data-insert]) label { font-size: 14px; font-weight: 600; }
+.c0dx-ask-ai-admin :is(input[type=text],textarea) { font-weight: 400; line-height: 1.5; }
+.c0dx-ask-ai-admin textarea { padding: 8px 10px; }
+.c0dx-ask-ai-admin :is(.description,small) { font-size: 13px; line-height: 1.55; }
+.c0dx-ask-ai-admin .c0dx-ask-ai-alice { display: block; margin: 14px 0; }
+.c0dx-ask-ai-admin [data-variant] { border-left: 3px solid #dcdcde; padding-left: 12px; }
+.c0dx-ask-ai-admin [data-length]:not(:empty) { display: block; color: #996800; margin: 12px 0; }
+.c0dx-ask-ai-admin [data-insert] small { display: block; overflow-wrap: anywhere; }
+.c0dx-ask-ai-admin [data-q] > div > .c0dx-ask-ai-line:last-child {
+    margin: 14px 0 0;
+    border-top: 1px solid #dcdcde;
+    padding-top: 12px;
+    gap: 12px;
+}

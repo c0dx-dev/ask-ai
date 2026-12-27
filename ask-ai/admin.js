@@ -15,9 +15,9 @@
     const checked = yes => yes ? ' checked' : '';
     const disabled = yes => yes ? ' disabled' : '';
     const clone = obj => JSON.parse(JSON.stringify(obj));
-    let [widgets, providers, enabled] = config.settings;
+    let [widgets, providers, enabled, inserts] = config.settings;
     let current = widgets[0], busy = false;
-    const snapshot = () => JSON.stringify([widgets, providers, enabled]);
+    const snapshot = () => JSON.stringify([widgets, providers, enabled, inserts]);
     let saved = snapshot();
     const selected = () => providers.filter(p => p[1]).map(p => p[0]);
 
@@ -169,17 +169,149 @@
             <p class="description">0–96 px</p></fieldset>`;
     }
 
+
+    const system = {
+        url:t('Page URL','Адрес страницы'), title:t('Page title','Заголовок страницы'),
+        site_name:t('Site name','Название сайта'), site_url:t('Site URL','Адрес сайта'),
+        domain:t('Domain','Домен'), excerpt:t('Manual excerpt','Отрывок вручную')
+    };
+    const reserved = key => own(system,key) || key === 'lang';
+    const library = get('inserts');
+    const custom = key => inserts.find(item => item.key === key);
+    const expand = (value, depth = 0) => {
+        let result = '';
+        for (const piece of value.split(/(\[[a-z][a-z0-9_]*\])/)) {
+            const key = piece.slice(1,-1);
+            if (/^\[[a-z][a-z0-9_]*\]$/.test(piece) && !reserved(key)) {
+                if (depth >= 2 || !custom(key)) throw Error(piece);
+                result += expand(custom(key).value,depth+1);
+            } else {
+                if (/[\[\]]/.test(piece) && !/^\[[a-z][a-z0-9_]*\]$/.test(piece)) throw Error(piece);
+                result += piece;
+            }
+            if (result.length > 65536) throw Error('length');
+        }
+        return result;
+    };
+    function usage(key) {
+        if (!key) return [];
+        const token = `[${key}]`, links = [];
+        const parents = inserts.filter(row => row.value.includes(token));
+        for (const parent of parents) links.push(`[${parent.key}]`);
+        for (const w of widgets) for (const [name,...queries] of w.questions) {
+            if (queries.some(q => q.includes(token) || parents.some(row => q.includes(`[${row.key}]`))))
+                links.push(w.name+' → '+name);
+        }
+        return links;
+    }
+    function syncLibrary() {
+        get('library-title').textContent = t('Inserts','Вставки') + ' · ' + t('Custom','Пользовательские') + ' (' + inserts.length + ')';
+        library.querySelectorAll('[data-insert]').forEach((row,i) => {
+            const item = inserts[i], used = usage(item.key);
+            row.querySelector('summary').textContent = (item.name || t('New insert','Новая вставка')) + (item.key ? `  [${item.key}]` : '');
+            row.querySelector('small').textContent = used.length ? t('Used in: ','Используется в → ')+used.join(', ') : t('Not used yet','Пока не используется');
+            row.querySelector('[data-remove]').disabled = used.length > 0 && !inserts.some((a,j)=>j!==i && a.key===item.key) && !item.value.includes('['+item.key+']');
+        });
+        root.querySelectorAll('[data-picker]').forEach(node => {
+            const idx = node.closest('[data-insert]')?.dataset.insert;
+            node.innerHTML = `<option value="">${t('Insert…','Вставить…')}</option>` +
+                Object.entries(system).map(([k,v])=>`<option value="[${k}]">${v} [${k}]</option>`).join('') +
+                inserts.map(({key,name},i) => key && String(i)!==idx && !reserved(key) && /^[a-z][a-z0-9_]{0,63}$/.test(key)
+                    ? `<option value="[${key}]">${esc(name)} [${key}]</option>` : '').join('');
+        });
+    }
+    const picker = () => `<select data-picker aria-label="${t('Insert a field or shared text','Вставить переменную или общий текст')}"></select>`;
+    function renderLibrary(index = -1) {
+        library.innerHTML = `<p>${t('Use public text only. Visitors and the selected service can read inserted values.','Используйте только публичные данные. Текст вставки увидят посетитель и выбранный ИИ-сервис.')}</p>
+            <div class="c0dx-ask-ai-tokens">${Object.entries(system).map(([k,v])=>`<span><code>[${k}]</code> ${v}</span>`).join('')}</div>
+            <h3>${t('My inserts','Мои вставки')}</h3>
+            <p>${t('Save a value or a shared instruction. One insert may include another if that second insert uses only built-in fields.','Сохраните значение или целую инструкцию. Во вставку можно включить другую, если вторая содержит только текст и системные переменные.')}</p>
+            ${inserts.map((item,i)=>`<details data-insert="${i}"${i===index?' open':''}><summary></summary><div>
+                <div class="c0dx-ask-ai-pair">
+                <label>${t('Name','Название')}<input type="text" data-prop="name" value="${esc(item.name)}"></label>
+                <label>${t('Key without brackets','Ключ без скобок')}<input type="text" maxlength="64" data-prop="key" placeholder="company_name" value="${esc(item.key)}"${JSON.parse(saved)[3].some(x=>x.key===item.key)?' readonly':''}></label></div>
+                <p class="description">${t('Start with a lowercase Latin letter. Use a–z, digits and _. The key is fixed after saving.','Начните со строчной латинской буквы. Допустимы a–z, цифры и _. После сохранения ключ закрепляется.')}</p>
+                <label>${t('Value or text','Значение или текст')}<textarea data-prop="value" rows="3">${esc(item.value)}</textarea></label>
+                <div class="c0dx-ask-ai-line">${picker()}<button class="button-link" data-duplicate>${t('Duplicate','Дублировать')}</button>
+                <button class="button-link button-link-delete" data-remove>${t('Delete','Удалить')}</button></div><small></small>
+            </div></details>`).join('')}
+            <button class="button" data-new>${t('Add insert','Добавить вставку')}</button>`;
+        syncLibrary();
+    }
+    library.oninput = e => {
+        const prop = e.target.dataset.prop;
+        if (!prop) return;
+        inserts[e.target.closest('details').dataset.insert][prop] = e.target.value;
+        refresh();
+    };
+    library.onclick = e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const i = b.closest('[data-insert]')?.dataset.insert;
+        if (b.hasAttribute('data-remove')) {
+            if (b.disabled) return;
+            dialog(t('Delete insert?','Удалить вставку?'),inserts[i].name,t('Delete','Удалить'),()=>{
+                inserts.splice(+i,1);
+                renderLibrary();
+                message();
+            });
+            return;
+        }
+        const item = b.hasAttribute('data-duplicate') ? {...inserts[i],key:'',name:inserts[i].name+t(' — copy',' — копия')} : {key:'',name:'',value:''};
+        inserts.push(item);
+        renderLibrary(inserts.length-1);
+        library.querySelector('details[open] input').focus();
+        message();
+    };
+    root.addEventListener('change',e=>{
+        const el = e.target;
+        if (!el.matches('[data-picker]') || !el.value) return;
+        const field = el.closest('[data-insert], [data-prompt]').querySelector('textarea');
+        field.setRangeText(el.value,field.selectionStart,field.selectionEnd,'end');
+        el.value = '';
+        field.focus();
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    function libraryError(i, prop, text) {
+        get('library').open = true;
+        return invalid(null,`[data-insert="${i}"] [data-prop="${prop}"]`,text);
+    }
+    function checkLibrary() {
+        const keys = new Set();
+        for (const [i,row] of inserts.entries()) {
+            if (!row.name.trim()) return libraryError(i,'name',t('Name the insert','Укажите название вставки'));
+            if (!/^[a-z][a-z0-9_]{0,63}$/.test(row.key) || reserved(row.key) || keys.has(row.key))
+                return libraryError(i,'key',t('Choose a unique key using a–z, digits and _.','Укажите уникальный ключ из a–z, цифр и _.'));
+            keys.add(row.key);
+            if (!row.value.trim()) return libraryError(i,'value',t('Enter the insert text','Заполните текст вставки'));
+            try { expand(row.value,1); }
+            catch { return libraryError(i,'value',t('Check unknown keys, cycles and nesting.','Проверьте ключи, циклы и вложенность вставок.')); }
+        }
+        return true;
+    }
+    function promptField(value, variant) {
+        return `<div data-prompt="${variant}">
+            <label>${variant ? t('Alice AI template (optional)','Шаблон для Алисы AI (необязательно)') : t('Prompt template','Шаблон запроса')}
+            <textarea rows="${variant ? 2 : 3}" data-field="${variant+1}">${esc(value)}</textarea></label>
+            <div class="c0dx-ask-ai-line">${picker()}
+                ${['url','title','excerpt'].map(k=>`<button class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}
+            </div></div>`;
+    }
+
     function questionFields(w, index) {
         const many = w.questions.length > 1;
         return `<div class="c0dx-ask-ai-line"><h3>${t('Questions','Вопросы')}</h3>
             <button class="button" id="c0dx-ask-ai-add">${t('Add question','Добавить вопрос')}</button></div>
             <p>${many ? t('Visitors choose a service first, then a question. With one service, questions appear immediately.','Посетитель выбирает сервис, затем вопрос. Если сервис один, вопросы видны сразу.') : t('The service button opens the chat directly.','При одном вопросе кнопка сервиса сразу открывает чат.')}</p>
-            <div id="c0dx-ask-ai-items">${w.questions.map(([name,query],i) =>
+            <div id="c0dx-ask-ai-items">${w.questions.map(([name,query,alice],i) =>
             `<details data-q="${i}"${index===i?' open':''}><summary>${i+1}. ${esc(name)}</summary><div>
                 <label>${t('Question label','Название вопроса')}<input type="text" value="${esc(name)}"></label>
-                <label>${t('Prompt template','Шаблон запроса')}<textarea rows="3">${esc(query)}</textarea></label>
-                <div>${['url','title','site_name','lang'].map(k => `<button class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}</div>
-                <p class="description">${t('Page URL is required. Other placeholders insert the page title, site name and language.','Адрес страницы обязателен. Остальные вставки добавляют заголовок, название сайта и язык.')}</p>
+                ${promptField(query,0)}
+                <p class="description">${t('Include [url] or [excerpt]. Only a manually written excerpt is used. If a required value is missing, the question is hidden for that service.','Добавьте [url] или [excerpt]. Берётся только заполненное поле «Отрывок». Если нужных данных нет, вопрос для этого сервиса скроется.')}</p>
+                <label class="c0dx-ask-ai-alice"><input type="checkbox" data-alice${checked(!!alice)}> ${t('Separate prompt for Alice AI','Отдельный запрос для Алисы AI')}</label>
+                <div data-variant${alice?'':' hidden'}>${promptField(alice||'',1)}
+                    <p class="description">${t('Use [excerpt] instead of [url] to send a summary without a link. Leave blank for the main template.','Чтобы передать отрывок без ссылки, используйте [excerpt] вместо [url]. При пустом шаблоне используется основной запрос.')}</p></div>
+                <small data-length></small>
                 <div class="c0dx-ask-ai-line">${arrows(i,w.questions.length,t('question ','вопрос ')+(i+1))}
                     <button class="button-link" data-duplicate>${t('Duplicate','Дублировать')}</button>
                     <button class="button-link button-link-delete" data-delete${disabled(!many)}>${t('Delete','Удалить')}</button>
@@ -220,9 +352,18 @@
 
     editor.oninput = e => {
         const b = e.target, d = b.closest('details'), w = current;
+        if (b.matches('[data-picker]')) return;
         if (d) {
             const i = +d.dataset.q;
-            w.questions[i][b.tagName==='TEXTAREA' ? 1 : 0] = b.value;
+            if (b.hasAttribute('data-alice')) {
+                const panel = d.querySelector('[data-variant]');
+                panel.hidden = !b.checked;
+                if (b.checked) panel.querySelector('textarea').focus();
+                else {
+                    panel.querySelector('textarea').value = '';
+                    w.questions[i].length = 2;
+                }
+            } else w.questions[i][Number(b.dataset.field||0)] = b.value;
             d.querySelector('summary').textContent = (i+1) + '. ' + w.questions[i][0];
         } else if (b === get('active')) {
             w.active = b.checked;
@@ -275,7 +416,7 @@
             const d = b.closest('details');
             i = +d.dataset.q;
             if (b.dataset.token) {
-                const field = d.querySelector('textarea');
+                const field = b.closest('[data-prompt]').querySelector('textarea');
                 field.setRangeText(b.dataset.token,field.selectionStart,field.selectionEnd,'end');
                 field.focus();
                 field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -319,6 +460,18 @@
         for (const key of ['desktop','mobile']) get(key).setAttribute('aria-pressed',id===key);
     };
     function refresh() {
+        syncLibrary();
+        if (current) for (const [i,q] of current.questions.entries()) {
+            const hint = get('items').children[i].querySelector('[data-length]');
+            let long = false;
+            for (const id of selected()) {
+                try {
+                    const sample = expand(id==='alice' && q[2] ? q[2] : q[1]);
+                    if (root.c0dxAskAiDestination(id,sample).length > 2000) long = true;
+                } catch { /* Validation focuses the invalid field on save. */ }
+            }
+            hint.textContent = long ? t('Long link even before page values. Check the target service.','Длинная ссылка ещё до подстановки данных страницы. Проверьте переход в выбранный сервис.') : '';
+        }
         get('enabled').checked = enabled;
         get('state').textContent = enabled ? t('Display enabled','Показ включён') : t('Display disabled','Показ отключён');
         get('state').classList.toggle('c0dx-ask-ai-on',enabled);
@@ -339,6 +492,7 @@
         return false;
     }
     function validate() {
+        if (!checkLibrary()) return false;
         if (enabled && !selected().length) return invalid(null,'#c0dx-ask-ai-services input',t('Select a service','Выберите ИИ-сервис'));
         for (const w of widgets) {
             const name = w.name.trim().toLowerCase();
@@ -355,12 +509,17 @@
                     else return invalid(w,`[data-offset="${i}"]`,t('Enter an integer from 0 to 96','Укажите целое число от 0 до 96'));
                 }
             }
-            for (const [j,[name,query]] of w.questions.entries()) {
+            for (const [j,[name,query,alice]] of w.questions.entries()) {
                 const field = `[data-q="${j}"] `;
                 if (!name.trim()) return invalid(w,field+'input',t('Enter a question label','Введите название вопроса'));
-                if (!query.includes('[url]')) return invalid(w,field+'textarea',t('Insert [url] in the template','Вставьте [url] в шаблон'));
-                if (/[\[\]]/.test(query.replace(/\[(url|title|site_name|lang)\]/g,'')))
-                    return invalid(w,field+'textarea',t('Check the placeholders','Проверьте переменные в квадратных скобках'));
+                for (const [i,value] of [query,alice].entries()) {
+                    if (i && !value?.trim()) continue;
+                    const target = field + '[data-field="'+(i+1)+'"]';
+                    try {
+                        if (!/\[(url|excerpt)\]/.test(expand(value)))
+                            return invalid(w,target,t('Include [url] or [excerpt]','Добавьте [url] или [excerpt]'));
+                    } catch { return invalid(w,target,t('Check the insert keys','Проверьте ключи вставок')); }
+                }
             }
         }
         return true;
@@ -368,8 +527,9 @@
 
     function restore(data) {
         const key = current?.key;
-        [widgets, providers, enabled] = data;
+        [widgets, providers, enabled, inserts] = data;
         saved = snapshot();
+        renderLibrary();
         services();
         select(widgets.find(w => w.key===key) || widgets[0]);
     }
@@ -407,6 +567,7 @@
             message(error || t('Settings saved.','Настройки сохранены.'),!!error);
         }
     };
+    renderLibrary();
     services();
     select(current);
 })();

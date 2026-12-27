@@ -38,6 +38,20 @@
     document.querySelector('[data-option="3"][value="1"]').click();
     document.querySelector('[data-corner="2"]').click();
     check(screen.querySelector('.c0dx-ask-ai-floating').style.top === '16px', 'floating preview');
+    get('library').open = true;
+    const library = get('inserts');
+    library.querySelector('[data-new]').click();
+    for (const [k,v] of Object.entries({name:'Company',key:'company',value:'Example'})) {
+        const input = library.querySelector('[data-prop="'+k+'"]');
+        input.value = v;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    const picker = get('items').querySelector('[data-picker]');
+    picker.value = '[company]';
+    picker.dispatchEvent(new Event('change',{bubbles:true}));
+    check(library.querySelector('[data-remove]').disabled, 'protect used inserts');
+    get('items').querySelector('[data-alice]').click();
+    get('items').querySelector('[data-variant] [data-token="[excerpt]"]').click();
     let payload;
     window.fetch = async (url, {body}) => {
         check(url.includes('admin-ajax.php') && body.get('nonce') && body.get('action')==='c0dx_ask_ai_save','AJAX request');
@@ -46,6 +60,7 @@
     };
     await get('save').onclick();
     check(!get('save').disabled && get('name').value==='Example' && payload[2] && payload[0][2].types.length===2 && get('message').dataset.state==='error', 'retry without data loss');
+    check(payload[3][0].key==='company' && payload[0][2].questions[0][2]==='[excerpt]', 'save inserts and Alice variant');
     window.fetch = async () => ({ok:true,json:async () => ({success:true,data:payload})});
     await get('save').onclick();
     check(get('save').disabled && get('message').dataset.state==='success', 'saved state');

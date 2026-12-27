@@ -17,6 +17,7 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/language.php';
 require_once __DIR__ . '/updater.php';
 C0DX_Ask_AI_Updater::register();
+require_once __DIR__ . '/prompts.php';
 require_once __DIR__ . '/settings.php';
 if ( is_admin() ) {
     require_once __DIR__ . '/admin.php';
@@ -60,6 +61,10 @@ function c0dx_ask_ai_context( WP_Post $post ): array {
         '[url]' => explode( '#', $url )[0],
         '[title]' => wp_strip_all_tags( $post->post_title ),
         '[site_name]' => wp_strip_all_tags( get_bloginfo( 'name' ) ),
+        '[site_url]' => home_url( '/' ),
+        '[domain]' => (string) wp_parse_url( home_url(), PHP_URL_HOST ),
+        // Do not generate an excerpt from content or run shortcodes and filters.
+        '[excerpt]' => trim( wp_strip_all_tags( strip_shortcodes( $post->post_excerpt ) ) ),
         '[lang]' => get_bloginfo( 'language' ),
     ];
 }
@@ -78,7 +83,7 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     if ( '' !== $override && 'widget:' . $key !== $override ) {
         return '';
     }
-    [ $groups, $services, $enabled ] = c0dx_ask_ai_settings();
+    [ $groups, $services, $enabled, $inserts ] = c0dx_ask_ai_settings();
     $names = array_column( array_filter( $services, static fn( $p ) => $p[1] ), 0 );
     $group = array_column( $groups, null, 'key' )[ $key ] ?? null;
     if ( ! $enabled || ! $names || ! $group || ! $group['active'] ) {
@@ -89,9 +94,26 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
         return '';
     }
     $questions = [];
-    foreach ( $group['questions'] as [ $label, $template ] ) {
-        $questions[] = [ $label, strtr( $template, $context ) ];
+    $library = array_column( $inserts, 'value', 'key' );
+    $used = [];
+    foreach ( $group['questions'] as $pair ) {
+        $prompts = [];
+        foreach ( $names as $id ) {
+            $template = 'alice' === $id ? ( $pair[2] ?? $pair[1] ) : $pair[1];
+            $prompt = c0dx_ask_ai_prompt( $template, $library, $context );
+            if ( null !== $prompt ) {
+                $prompts[ $id ] = $prompt;
+                $used[ $id ] = true;
+            }
+        }
+        if ( $prompts ) {
+            $questions[] = [ $pair[0], $prompts ];
+        }
     }
+    if ( ! $questions ) {
+        return '';
+    }
+    $names = array_values( array_intersect( $names, array_keys( $used ) ) );
     $data = [ $names, $group['settings'], $questions, c0dx_ask_ai_language(), $group['heading'] ];
     wp_enqueue_style( 'c0dx-ask-ai', plugins_url( 'widget.css', __FILE__ ), [], '0.1.0' );
     wp_enqueue_script( 'c0dx-ask-ai', plugins_url( 'widget.js', __FILE__ ), [], filemtime( __DIR__ . '/widget.js' ), true );

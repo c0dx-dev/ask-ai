@@ -60,3 +60,12 @@ assert.equal(ruAlice.title, 'Алиса AI');
 ruAlice.onclick({detail: 1});
 ruRoot.children[1].children[1].children[0].onclick();
 assert.deepEqual(log.pop(), ['alice', 0]);
+
+const targets = [];
+global.window = {open:url => targets.push(url)};
+mount(root, [names, options, [['One',{chatgpt:'URL',alice:'Manual excerpt'}]]]);
+root.children[0].children[2].onclick();
+assert.equal(JSON.parse(new URL(targets.pop()).searchParams.get('alice_deeplink')).text,'Manual excerpt');
+mount(root,[names,options,[['One',{chatgpt:'URL'}],['Two',{alice:'Excerpt',chatgpt:'URL'}]]],simulate);
+root.children[0].children[2].onclick({detail:1});
+assert.equal(root.children[1].children[1].children.length,1);

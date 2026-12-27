@@ -98,6 +98,10 @@ function c0dx_ask_ai_admin(): void {
                     <tbody id="c0dx-ask-ai-services"></tbody>
                 </table>
             </article>
+            <details id="c0dx-ask-ai-library">
+                <summary id="c0dx-ask-ai-library-title"></summary>
+                <div id="c0dx-ask-ai-inserts"></div>
+            </details>
             <article>
                 <div class="c0dx-ask-ai-line">
                     <h2><?php esc_html_e( 'Widgets', 'ask-ai' ); ?></h2>
