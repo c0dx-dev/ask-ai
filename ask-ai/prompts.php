@@ -75,3 +75,30 @@ function c0dx_ask_ai_prompt( string $text, array $library, ?array $context = nul
     }
     return strtr( $expanded, $context );
 }
+
+// Split the visitor slot before expanding shared inserts or page fields. A pre-existing
+// custom key named "question" keeps its meaning in all preset templates.
+function c0dx_ask_ai_parts( string $text, array $library, ?array $context = null ): ?array {
+    if ( 1 !== substr_count( $text, '[question]' ) ) {
+        return null;
+    }
+    $parts = explode( '[question]', $text );
+    $has_source = false;
+    foreach ( $parts as $index => $part ) {
+        $expanded = c0dx_ask_ai_expand( $part, $library );
+        if ( null === $expanded ) {
+            return null;
+        }
+        $has_source = $has_source || str_contains( $expanded, '[url]' ) || str_contains( $expanded, '[excerpt]' );
+        if ( null !== $context ) {
+            foreach ( C0DX_ASK_AI_SYSTEM as $key ) {
+                $token = '[' . $key . ']';
+                if ( str_contains( $expanded, $token ) && '' === trim( $context[ $token ] ?? '' ) ) {
+                    return null;
+                }
+            }
+            $parts[ $index ] = strtr( $expanded, $context );
+        }
+    }
+    return $has_source ? $parts : null;
+}

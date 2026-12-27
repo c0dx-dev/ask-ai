@@ -195,7 +195,104 @@ function c0dx_ask_ai_validate( $data ): ?array {
             }
             $questions[] = $overrides ? [ $label, $text, $overrides ] : [ $label, $text ];
         }
-        $widgets[] = compact( 'key', 'name', 'questions', 'active', 'heading', 'types' ) + [ 'settings' => $s ];
+        if ( isset( $g['design'] ) && ! c0dx_ask_ai_design_valid( $g['design'] ) ) {
+            return null;
+        }
+        $extra = isset( $g['design'] ) ? [ 'design' => $g['design'] ] : [];
+        if ( isset( $g['input'] ) ) {
+            $input = c0dx_ask_ai_input_settings( $g['input'], $library, count( $questions ) );
+            if ( ! $input ) {
+                return null;
+            }
+            $extra['input'] = $input;
+        }
+        $widgets[] = compact( 'key', 'name', 'questions', 'active', 'heading', 'types' ) + [ 'settings' => $s ] + $extra;
     }
-    return [ $widgets, array_values( $providers ), $data[2], $inserts ];
+    $result = [ $widgets, array_values( $providers ), $data[2], $inserts ];
+    if ( isset( $data[4] ) ) {
+        $design = $data[4];
+        if ( ! is_array( $design ) || ! c0dx_ask_ai_design_valid( $design['common'] ?? null ) ||
+            ! is_array( $design['styles'] ?? null ) || count( $design['styles'] ) > 100 ) {
+            return null;
+        }
+        $styles = [];
+        foreach ( $design['styles'] as $entry ) {
+            if ( ! is_array( $entry ) || ! is_string( $entry['name'] ?? null ) ||
+                ! c0dx_ask_ai_design_valid( $entry['values'] ?? null ) ) {
+                return null;
+            }
+            $title = sanitize_text_field( $entry['name'] );
+            if ( '' === $title || in_array( $title, array_column( $styles, 'name' ), true ) ) {
+                return null;
+            }
+            $styles[] = [ 'name' => $title, 'values' => $entry['values'] ];
+        }
+        $result[] = [ 'common' => $design['common'], 'styles' => $styles ];
+    }
+    return $result;
+}
+
+function c0dx_ask_ai_design_schema(): array {
+    return [
+        'style' => [ 'soft', 'outline', 'solid', 'ghost', 'brand' ],
+        'layout' => [ 'inline', 'card', 'menu' ], 'theme' => [ 'light', 'dark' ],
+        'heading' => [ 'left', 'top', 'right', 'bottom', 'hidden' ],
+        'align' => [ 'start', 'center', 'end' ], 'font' => [ 'inherit', 'Arial', 'Georgia', 'monospace' ],
+        'mobile' => [ 'same', 'inline', 'off' ],
+        'colors' => true, 'stack' => true, 'end' => true, 'names' => true, 'order' => true,
+        'hideNames' => true, 'hint' => true, 'sticky' => true,
+        'size' => [ 28, 72 ], 'radius' => [ 0, 50 ], 'icon' => [ 10, 36 ],
+        'gap' => [ 0, 24 ], 'margin' => [ 0, 64 ], 'duration' => [ 0, 800 ],
+        'shadow' => [ 0, 2 ], 'menuShadow' => [ 0, 2 ], 'layer' => [ 1, 99999 ],
+        'menuRadius' => [ 0, 36 ], 'fontSize' => [ 11, 22 ],
+    ] + array_fill_keys( [ 'bg','fg','border','hover','hoverText','label','inputBg','inputText','menuBg','menuText','menuBorder','focus' ], 'color' );
+}
+
+function c0dx_ask_ai_design_valid( $values ): bool {
+    if ( ! is_array( $values ) ) {
+        return false;
+    }
+    $schema = c0dx_ask_ai_design_schema();
+    foreach ( $values as $key => $value ) {
+        $rule = $schema[ $key ] ?? null;
+        if ( true === $rule ) {
+            $valid = is_bool( $value );
+        } elseif ( 'color' === $rule ) {
+            $valid = is_string( $value ) && preg_match( '/^#[a-f0-9]{6}$/iD', $value );
+        } elseif ( is_array( $rule ) && is_int( $rule[0] ) ) {
+            $valid = is_int( $value ) && $value >= $rule[0] && $value <= $rule[1];
+        } else {
+            $valid = is_array( $rule ) && in_array( $value, $rule, true );
+        }
+        if ( ! $valid ) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function c0dx_ask_ai_input_settings( $input, array $library, int $count ): ?array {
+    if ( ! is_array( $input ) || ! in_array( $input['mode'] ?? null, [ 'preset','own','both' ], true ) ||
+        ! is_bool( $input['required'] ?? null ) || ! is_bool( $input['multi'] ?? null ) ||
+        ! is_int( $input['limit'] ?? null ) || $input['limit'] < 1 || $input['limit'] > 2000 ||
+        ! is_int( $input['fallback'] ?? null ) || $input['fallback'] < 0 || $input['fallback'] >= $count ||
+        ! is_string( $input['placeholder'] ?? null ) || ! is_array( $input['templates'] ?? null ) ||
+        ! isset( $input['templates']['default'] ) ) {
+        return null;
+    }
+    $clean = array_intersect_key( $input, array_flip( [ 'mode','required','multi','limit','fallback' ] ) );
+    $clean['placeholder'] = sanitize_text_field( $input['placeholder'] );
+    foreach ( $input['templates'] as $id => $template ) {
+        if ( ( 'default' !== $id && ! isset( C0DX_ASK_AI_PROVIDER_KEYS[ $id ] ) ) ||
+            ! is_array( $template ) || ! is_string( $template['text'] ?? null ) ||
+            ! is_bool( $template['enabled'] ?? null ) || ( 'default' === $id && ! $template['enabled'] ) ) {
+            return null;
+        }
+        $text = sanitize_textarea_field( $template['text'] );
+        if ( null === c0dx_ask_ai_parts( $text, $library ) ) {
+            return null;
+        }
+        $clean['templates'][ $id ] = [ 'enabled' => $template['enabled'], 'text' => $text ];
+    }
+    return $clean;
 }

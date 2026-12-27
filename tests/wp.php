@@ -7,6 +7,14 @@ function ask_ai_assert( $ok, $case ) {
 }
 $config = c0dx_ask_ai_settings();
 $clean = c0dx_ask_ai_validate( $config );
+ask_ai_assert( ! c0dx_ask_ai_design_valid( [ 'bg' => 'url(example)' ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'font' => 'unknown' ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'size' => -2 ] ) &&
+    c0dx_ask_ai_design_valid( [ 'style' => 'brand', 'names' => false, 'hover' => '#aabbaa' ] ), 'strict appearance types' );
+ask_ai_assert( [ 'Title [question] ', ' example' ] === c0dx_ask_ai_parts( '[title] [question] [url]', [],
+    [ '[title]' => 'Title [question]', '[url]' => 'example' ] ), 'isolate visitor slot from page values' );
+ask_ai_assert( null === c0dx_ask_ai_parts( '[question][question][url]', [] ) &&
+    null === c0dx_ask_ai_parts( '[question]', [] ) && null === c0dx_ask_ai_parts( '[question][excerpt]', [], [] ), 'reject invalid input templates' );
 ask_ai_assert( count( $clean[0] ) === 2, 'two defaults' );
 $bad = $config;
 $bad[0][0]['questions'][0][1] = '[url] [unknown]';

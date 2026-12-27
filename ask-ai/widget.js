@@ -19,102 +19,257 @@
             : '<svg aria-hidden="true" fill="#172338" fill-rule="evenodd" height="1em" style="flex:none;line-height:1" viewBox="0 0 24 24" width="1em" xmlns="http://www.w3.org/2000/svg"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg>';
     }
 
-    function mount(root, [names, settings, questions, language = 'en', heading = ''], simulate) {
-        const ru = language === 'ru';
+    const prefix = 'c0dx-ask-ai-';
+    const own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+
+    // Page fields have already been expanded on the server. Never parse the input again.
+    function compose(parts, value, limit) {
+        const question = value.trim();
+        if (!question || value.length > limit || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) return null;
+        return parts[0] + question + parts[1];
+    }
+
+    function mount(root, [names, settings, questions, language = 'en', heading = '', design = {}, free = null], simulate) {
+        const ru = language === 'ru', t = (en,local) => ru ? local : en;
         const labelFor = id => serviceLabel(id, language);
-        root.lang = ru ? 'ru' : 'en';
         const [, named, horizontal, floating, , corner, x, y] = settings;
-        const multiple = questions.length > 1;
+        const custom = free && free.mode !== 'preset', only = custom && free.mode === 'own';
+        const multiple = !only && (questions.length > 1 || custom);
         const single = names.length === 1 && multiple;
-        let active = null;
-        function add(parent, tag, label = '') {
+        let active = null, field, draft = '', trigger, popup;
+        function add(parent, tag, text = '', cls = '') {
             const node = document.createElement(tag);
             if (tag === 'button') node.type = 'button';
-            node.textContent = label;
+            node.textContent = text;
+            if (cls) node.className = prefix + cls;
             parent.append(node);
             return node;
         }
         root.replaceChildren();
-        if (floating) {
-            root.classList.add('c0dx-ask-ai-floating');
-            root.style[corner % 2 ? 'left' : 'right'] = x + 'px';
-            root.style[corner < 2 ? 'bottom' : 'top'] = y + 'px';
-            root.style.maxWidth = 'calc(100% - ' + (x + 8) + 'px)';
-            root.style.maxHeight = 'calc(100% - ' + (y + 8) + 'px)';
+        root.lang = ru ? 'ru' : 'en';
+        const put = (k,v) => root.style.setProperty('--'+prefix+k, v);
+        const style = design.style || 'outline';
+        root.classList.add(prefix+style, prefix+(design.theme || 'light'), prefix+(design.layout || 'inline'));
+        const size = design.size || 38;
+        if (root.style.setProperty) {
+            const vars = {size:size+'px',radius:(design.radius ?? 50)+'px',icon:(design.icon || Math.round(size*.54))+'px',
+                gap:(design.gap ?? 8)+'px',margin:(design.margin ?? 12)+'px',align:design.align||'start'};
+            const units = {fontSize:'px',duration:'ms',menuRadius:'px'};
+            for (const [k,v] of Object.entries(design)) {
+                if (['bg','fg','border','hover','hoverText','focus','label','inputBg','inputText','menuBg','menuText','menuBorder','layer','font'].includes(k) || own(units,k))
+                    vars[k]=v+(units[k]||'');
+                if (['shadow','menuShadow'].includes(k)) vars[k]=['none','0 3px 12px #11224020','0 8px 26px #11224045'][v];
+            }
+            for (const [k,v] of Object.entries(vars)) put(k,v);
         }
-        function send(name, index) {
-            if (simulate) return simulate(name, index);
-            const payload = questions[index][1];
-            const text = typeof payload === 'string' ? payload : payload[name];
-            if (!text) return;
-            window.open(destination(name, text), '_blank', 'noopener,noreferrer');
-            close();
+        if (design.colors || style==='brand') root.classList.add(prefix+'color');
+        if (design.hideNames) root.classList.add(prefix+'compact');
+        const mobile = () => simulate ? root.parentElement?.clientWidth<=480 : window.matchMedia?.('(max-width: 600px)').matches;
+        const phone = design.mobile || 'same';
+        const inline = !(floating && !(phone==='inline' && mobile()));
+        const hybrid = design.sticky && !floating && !(phone==='inline' && mobile());
+        if (phone==='off' && mobile()) { root.hidden=true;return; }
+        let body=root, launcher;
+        if (!inline || hybrid) {
+            const anchor=hybrid ? add(root,'div','','anchor') : null;
+            const shell=hybrid ? add(root,'div','','shell') : root;
+            shell.classList.add(prefix+'floating');
+            shell.style[corner % 2 ? 'left' : 'right'] = x+'px';
+            shell.style[corner < 2 ? 'bottom' : 'top'] = y+'px';
+            shell.style.maxWidth='calc(100% - '+(x+8)+'px)';
+            shell.style.maxHeight='calc(100% - '+(y+8)+'px)';
+            launcher=add(shell,'button',t('Ask AI','Спросить ИИ'),'launch');
+            body=add(hybrid ? anchor : shell,'div','','body');
+            const toggle = open => {
+                launcher.setAttribute('aria-expanded',String(open));
+                body.hidden=!open;
+                if(open) body.querySelector('button,input,textarea')?.focus({preventScroll:true});
+                else close();
+            };
+            launcher.onclick=()=>toggle(body.hidden);
+            if(hybrid){
+                shell.hidden=true;
+                const view=simulate ? root.parentElement : null;
+                function update(){
+                    const bounds=anchor.getBoundingClientRect();
+                    const passed=bounds.bottom < (view ? view.getBoundingClientRect().top : 0);
+                    if(passed===!shell.hidden)return;
+                    shell.hidden=!passed;
+                    if(passed){
+                        anchor.style.height=bounds.height+'px';
+                        shell.append(body);
+                        toggle(false);
+                    }else{
+                        anchor.append(body);anchor.style.height='';body.hidden=false;
+                    }
+                }
+                if(typeof IntersectionObserver!=='undefined'){
+                    const observer=new IntersectionObserver(update,{root:view});
+                    observer.observe(anchor);
+                    root.c0dxDispose=()=>observer.disconnect();
+                }
+            }else toggle(false);
         }
-        const row = add(root, 'div');
-        row.className = 'c0dx-ask-ai-row';
-        if (heading || !single) add(row, 'strong', heading || (multiple ? (ru ? 'Спросить у ИИ' : 'Ask AI') : questions[0][0]));
-        const menu = add(root, 'div');
-        menu.hidden = true;
-        function close(restore = false) {
+        const row=add(body,'div','','row');
+        const title=heading || (multiple || only ? t('Ask AI','Спросить у ИИ') : questions[0][0]);
+        if(design.heading!=='hidden' && (heading || !single)) {
+            const h=add(row,'strong',title);
+            h.className=prefix+(design.heading||'left');
+        }
+        const menu=add(body,'div');
+        menu.hidden=true;
+        const status=add(body,'small','','status');
+        status.setAttribute('role','status');
+        function close(restore=false) {
+            hidePopup();
             if (!active) return;
-            const old = active;
-            active = null;
-            old.setAttribute('aria-expanded', 'false');
-            menu.hidden = true;
+            const old=active;
+            active=null;
+            old.setAttribute('aria-expanded','false');
+            menu.hidden=true;
             menu.replaceChildren();
-            if (restore) old.focus();
+            if(restore)old.focus();
         }
-        function show(name, button, keyboard) {
-            const same = active === button;
+        function send(name,index) {
+            if(simulate)return simulate(name,index);
+            const payload=questions[index][1];
+            const text=typeof payload==='string'?payload:payload[name];
+            if(!text)return;
+            window.open(destination(name,text),'_blank','noopener,noreferrer');
             close();
-            if (same) return;
-            if (button) {
-                active = button;
-                button.setAttribute('aria-expanded', 'true');
+        }
+        function ask(name){
+            const value=field.value;
+            if(!value.trim() && !free.required && free.backup?.[name]) {
+                return launch(name, free.backup[name]);
             }
-            menu.hidden = false;
-            add(menu, 'small', (ru ? 'Отправить запрос в ' : 'Send the prompt to ') + labelFor(name));
-            const list = add(menu, 'div');
-            list.className = horizontal ? 'c0dx-ask-ai-row' : 'c0dx-ask-ai-list';
-            questions.forEach(([label, payload], j) => {
-                if (typeof payload !== 'string' && !payload[name]) return;
-                const b = add(list, 'button', (label || (ru ? 'Новый вопрос' : 'New question')) + ' ↗');
-                b.onclick = () => send(name, j);
+            const text=compose(free.parts[name],value,free.limit);
+            if(text===null){
+                field.setCustomValidity(!value.trim()?t('Enter a question.','Введите вопрос.'):t('Shorten the question or remove control characters.','Сократите вопрос или уберите управляющие символы.'));
+                field.reportValidity();field.focus();return;
+            }
+            launch(name,text);
+        }
+        function launch(name,text){
+            const url=destination(name,text);
+            if(url.length>8000){
+                status.textContent=t('Link too long. Shorten the question.','Ссылка слишком длинная. Сократите вопрос.');
+                return;
+            }
+            if(simulate)return simulate(name,-1,text);
+            window.open(url,'_blank','noopener,noreferrer');
+        }
+        function input(parent,name){
+            const line=add(parent,'div','','input');
+            field=add(line,free.multi?'textarea':'input');
+            if(!free.multi)field.type='text';
+            field.autocomplete='off';
+            field.maxLength=free.limit;
+            field.placeholder=free.placeholder||t('Ask about this page','Ваш вопрос о странице');
+            field.setAttribute('aria-label',field.placeholder);
+            field.value=draft;
+            field.oninput=()=>{draft=field.value;field.setCustomValidity('');status.textContent='';};
+            field.onkeydown=e=>{
+                if(e.key!=='Enter'||e.isComposing||free.multi)return;
+                e.preventDefault();
+                if(name || names.length===1)ask(name||names[0]);
+                else {row.querySelector('button').focus();status.textContent=t('Choose an AI service.','Выберите ИИ-сервис.');}
+            };
+            if(name)add(line,'button',t('Ask','Спросить')+' · '+labelFor(name)+' ↗').onclick=()=>ask(name);
+        }
+        if(only)input(row);
+        function show(name,button,keyboard){
+            const same=active===button && !!button && button!==trigger;
+            close();
+            if(same)return;
+            if(button){
+                active=button;
+                if(button!==trigger)button.setAttribute('aria-expanded','true');
+            }
+            menu.hidden=false;
+            add(menu,'small',t('Selected service · ','Выбранный сервис · ')+labelFor(name));
+            const list=add(menu,'div','',(design.order??horizontal)?'row':'list');
+            questions.forEach(([label,payload],j)=>{
+                if(typeof payload!=='string'&&!payload[name])return;
+                add(list,'button',label+' ↗').onclick=()=>send(name,j);
             });
-            if (keyboard) list.firstElementChild.focus();
+            if(custom && free.parts[name])input(menu,name);
+            if(keyboard)(list.firstElementChild||field)?.focus();
         }
-        for (const name of names) {
-            const b = add(row, single ? 'span' : 'button');
-            b.innerHTML = icon(name);
-            if (named || single) b.append(document.createTextNode(labelFor(name)));
-            b.title = labelFor(name);
-            if (single) {
-                show(name);
-                continue;
+        function hidePopup(restore=false){
+            if(!popup)return;
+            popup.hidden=true;trigger.setAttribute('aria-expanded','false');
+            if(restore)trigger.focus();
+        }
+        function choose(name,b,e){
+            hidePopup(true);
+            if(only)ask(name);
+            else if(multiple)show(name,b,e.detail===0);
+            else send(name,0);
+        }
+        function mark(b,name,withName){
+            b.innerHTML=icon(name); // Static SVG literals only.
+            b.classList.add(prefix+name);
+            if(withName){
+                const text=add(b,'span',labelFor(name),'name');
+                text.lang=root.lang;
+            }else b.classList.add(prefix+'icon');
+            b.title=labelFor(name);
+            b.setAttribute('aria-label',b.title+' — '+(multiple?t('choose a question','выбрать вопрос'):t('send the prompt','отправить запрос')));
+        }
+        if(design.layout==='menu' && names.length>1){
+            trigger=add(row,'button','','trigger');
+            if(design.stack!==false)trigger.innerHTML=names.map(icon).join('');
+            trigger.append(document.createTextNode(t('Choose AI ▾','Выбрать ИИ ▾')));
+            trigger.setAttribute('aria-haspopup','menu');
+            popup=add(row,'div','','popup');
+            popup.setAttribute('role','menu');hidePopup();
+            const items=names.map(name=>{
+                const b=add(popup,'button');
+                mark(b,name,true);b.tabIndex=-1;b.setAttribute('role','menuitem');
+                b.onclick=e=>choose(name,trigger,e);return b;
+            });
+            function open(last){
+                popup.hidden=false;trigger.setAttribute('aria-expanded','true');
+                const r=row.getBoundingClientRect(),a=trigger.getBoundingClientRect();
+                const bounds=simulate?root.parentElement.getBoundingClientRect():{top:0,bottom:innerHeight};
+                const above=a.top-bounds.top,below=bounds.bottom-a.bottom;
+                const up=below<popup.offsetHeight+6 && above>below;
+                popup.style.left=Math.max(0,Math.min(r.width-popup.offsetWidth,(design.end?a.right-popup.offsetWidth:a.left)-r.left))+'px';
+                popup.style.top=(up?a.top-r.top-popup.offsetHeight-4:a.bottom-r.top+4)+'px';
+                items[last?items.length-1:0].focus({preventScroll:true});
             }
-            const action = multiple
-                ? (ru ? 'выбрать вопрос' : 'choose a question')
-                : (ru ? 'отправить запрос' : 'send the prompt');
-            b.setAttribute('aria-label', b.title + ' — ' + action);
-            if (multiple) {
-                b.setAttribute('aria-expanded', 'false');
-                b.append(document.createTextNode('⌄'));
-                b.onclick = event => show(name, b, event.detail === 0);
-            } else {
-                b.onclick = () => send(name, 0);
+            trigger.onclick=()=>popup.hidden?open(false):hidePopup();
+            trigger.onkeydown=e=>{
+                if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(e.key==='ArrowUp');}
+            };
+            popup.onkeydown=e=>{
+                if(e.key==='Escape'){e.stopPropagation();hidePopup(true);return;}
+                if(e.key==='Tab'){hidePopup(true);return;}
+                const i=items.indexOf(e.target),n=items.length;
+                let next=({ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n,Home:0,End:n-1})[e.key];
+                if(e.key.length===1 && e.key!==' ')next=items.findIndex(b=>b.title.toLowerCase().startsWith(e.key.toLowerCase()));
+                if(Number.isInteger(next)&&next>=0){e.preventDefault();items[next].focus();}
+            };
+        }else for(const name of names){
+            const b=add(row,single?'span':'button');
+            mark(b,name,single||(design.names??named));
+            if(single)show(name);
+            else{
+                if(multiple)b.setAttribute('aria-expanded','false');
+                b.onclick=e=>choose(name,b,e);
             }
         }
-        if (!multiple) add(root, 'small', ru ? 'Запрос с данными страницы откроется в выбранном чате ↗' : 'The selected chat will receive the prompt with page details ↗');
-        root.onkeydown = event => { if (event.key === 'Escape') close(true); };
-        root.onfocusout = event => {
-            if (event.relatedTarget && !root.contains(event.relatedTarget)) close();
-        };
-        if (!simulate) document.addEventListener('click', event => {
-            if (!root.contains(event.target)) close();
-        });
+        if(custom)add(body,'small',t('Do not enter personal or confidential data. Your question goes to the selected AI service and may remain in browser history.','Не указывайте персональные и конфиденциальные данные. Вопрос получит выбранный ИИ-сервис. Текст может остаться в истории браузера.'));
+        else if(design.hint!==false)add(body,'small',t('The selected chat will receive the prompt with page details ↗','Запрос с данными страницы откроется в выбранном чате ↗'));
+        root.onkeydown=e=>{if(e.key==='Escape'){
+            if(active)close(true);
+            else if(launcher && !launcher.parentElement.hidden){body.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}
+        }};
+        root.onfocusout=e=>{if(e.relatedTarget && !root.contains(e.relatedTarget))close();};
+        if(!simulate)document.addEventListener('click',e=>{if(!root.contains(e.target))close();});
     }
-
-    if (typeof module !== 'undefined' && module.exports) module.exports = {destination, mount};
+    if (typeof module !== 'undefined' && module.exports) module.exports = {destination, mount, compose};
     if (typeof document === 'undefined') return;
     const seen = new Set();
     document.querySelectorAll('[data-c0dx-ask-ai]').forEach(root => {

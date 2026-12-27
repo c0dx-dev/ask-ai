@@ -69,3 +69,18 @@ assert.equal(JSON.parse(new URL(targets.pop()).searchParams.get('alice_deeplink'
 mount(root,[names,options,[['One',{chatgpt:'URL'}],['Two',{alice:'Excerpt',chatgpt:'URL'}]]],simulate);
 root.children[0].children[2].onclick({detail:1});
 assert.equal(root.children[1].children[1].children.length,1);
+
+const {compose} = require('../ask-ai/widget.js');
+const literal = '<b>Test & "example"</b> [url] [question] $& + # ?q=two\nПример';
+const composed = compose(['Before ', ' after'], literal, 400);
+assert.equal(composed,'Before '+literal+' after');
+assert.equal(compose(['',''],'   ',100),null);
+assert.equal(compose(['',''],'abcd',3),null);
+assert.equal(compose(['',''],'a\0b',10),null);
+for(const id of names){
+    const target=new URL(destination(id,composed));
+    assert.equal(target.origin,id==='alice'?'https://alice.yandex.ru':'https://chatgpt.com');
+    assert.equal([...target.searchParams].length,1);
+    assert.equal(target.hash,'');
+    assert.equal(id==='alice'?JSON.parse(target.searchParams.get('alice_deeplink')).text:target.searchParams.get('q'),composed);
+}

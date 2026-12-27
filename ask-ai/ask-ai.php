@@ -83,7 +83,8 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     if ( '' !== $override && 'widget:' . $key !== $override ) {
         return '';
     }
-    [ $groups, $services, $enabled, $inserts ] = c0dx_ask_ai_settings();
+    $config = c0dx_ask_ai_settings();
+    [ $groups, $services, $enabled, $inserts ] = $config;
     $names = array_column( array_filter( $services, static fn( $p ) => $p[1] ), 0 );
     $group = array_column( $groups, null, 'key' )[ $key ] ?? null;
     if ( ! $enabled || ! $names || ! $group || ! $group['active'] ) {
@@ -96,7 +97,26 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     $questions = [];
     $library = array_column( $inserts, 'value', 'key' );
     $used = [];
-    foreach ( $group['questions'] as $pair ) {
+    $input = $group['input'] ?? [];
+    $mode = $input['mode'] ?? 'preset';
+    $free = null;
+    if ( 'preset' !== $mode ) {
+        $free = array_intersect_key( $input, array_flip( [ 'mode','multi','limit','required','placeholder' ] ) );
+        $free['parts'] = [];
+        foreach ( $names as $id ) {
+            $variant = $input['templates'][ $id ] ?? [];
+            $text = ! empty( $variant['enabled'] ) ? $variant['text'] : $input['templates']['default']['text'];
+            $parts = c0dx_ask_ai_parts( $text, $library, $context );
+            if ( null !== $parts ) {
+                $free['parts'][ $id ] = $parts;
+                $used[ $id ] = true;
+            }
+        }
+        if ( ! $free['parts'] ) {
+            $free = null;
+        }
+    }
+    foreach ( $group['questions'] as $index => $pair ) {
         $prompts = [];
         foreach ( $names as $id ) {
             $variant = $pair[2][ $id ] ?? null;
@@ -104,19 +124,25 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
             $prompt = c0dx_ask_ai_prompt( $template, $library, $context );
             if ( null !== $prompt ) {
                 $prompts[ $id ] = $prompt;
-                $used[ $id ] = true;
+                if ( 'own' !== $mode ) {
+                    $used[ $id ] = true;
+                }
+                if ( $free && ! $free['required'] && $input['fallback'] === $index ) {
+                    $free['backup'][ $id ] = $prompt;
+                }
             }
         }
-        if ( $prompts ) {
+        if ( $prompts && 'own' !== $mode ) {
             $questions[] = [ $pair[0], $prompts ];
         }
     }
-    if ( ! $questions ) {
+    if ( ! $questions && ! $free ) {
         return '';
     }
     $names = array_values( array_intersect( $names, array_keys( $used ) ) );
-    $data = [ $names, $group['settings'], $questions, c0dx_ask_ai_language(), $group['heading'] ];
-    wp_enqueue_style( 'c0dx-ask-ai', plugins_url( 'widget.css', __FILE__ ), [], '0.1.0' );
+    $data = [ $names, $group['settings'], $questions, c0dx_ask_ai_language(), $group['heading'],
+        ( $group['design'] ?? [] ) + ( $config[4]['common'] ?? [] ), $free ];
+    wp_enqueue_style( 'c0dx-ask-ai', plugins_url( 'widget.css', __FILE__ ), [], filemtime( __DIR__ . '/widget.css' ) );
     wp_enqueue_script( 'c0dx-ask-ai', plugins_url( 'widget.js', __FILE__ ), [], filemtime( __DIR__ . '/widget.js' ), true );
     return sprintf(
         '<div class="c0dx-ask-ai" data-c0dx-ask-ai="%s" data-c0dx-ask-ai-key="%s"></div>',
