@@ -157,6 +157,16 @@
         const body=panel.querySelector('.c0dx-ask-ai-body');
         check(Math.abs(body.getBoundingClientRect().right-launch.getBoundingClientRect().right)<1 &&
               body.scrollWidth<=body.clientWidth+1,'top right panel pinned to launcher');
+        const normal=body.querySelector('input').offsetHeight;
+        set(control('inputStyle'),'bar');
+        const compact=get('stage');
+        compact.querySelector('.c0dx-ask-ai-launch').click();
+        compact.querySelector('.c0dx-ask-ai-chatgpt').click();
+        const line=compact.querySelector('.c0dx-ask-ai-input');
+        const submit=line.querySelector('button');
+        check(submit.querySelector('svg') && submit.getAttribute('aria-label').includes('ChatGPT') &&
+            !compact.textContent.includes('↗'),'accessible send icon without redundant arrows');
+        check(line.offsetHeight>0 && line.offsetHeight<=(matchMedia('(pointer:coarse)').matches?44:normal),'compact input height');
     }
     document.body.dataset.test = 'passed';
 })();

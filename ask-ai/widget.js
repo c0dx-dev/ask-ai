@@ -206,8 +206,11 @@
                 else {row.querySelector('button').focus();status.textContent=t('Choose an AI service.','Выберите ИИ-сервис.');}
             };
             if(name){
-                const title=t('Ask','Спросить')+' · '+labelFor(name)+' ↗';
-                const submit=add(line,'button',design.inputStyle==='bar'?'↗':title,'submit');
+                const title=t('Ask','Спросить')+' · '+labelFor(name);
+                const submit=add(line,'button',design.inputStyle==='bar'?'':title,'submit');
+                if(design.inputStyle==='bar'){
+                    submit.innerHTML='<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M21 3 3 10.5l7.5 3L13.5 21 21 3Zm0 0L10.5 13.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                }
                 submit.title=title;submit.setAttribute('aria-label',title);
                 submit.onclick=()=>ask(name);
             }
@@ -226,7 +229,7 @@
             const list=add(menu,'div','',(design.order??horizontal)?'row':'list');
             questions.forEach(([label,payload],j)=>{
                 if(typeof payload!=='string'&&!payload[name])return;
-                add(list,'button',label+' ↗').onclick=()=>send(name,j);
+                add(list,'button',label).onclick=()=>send(name,j);
             });
             if(custom && free.parts[name])input(menu,name);
             if(keyboard)(list.firstElementChild||field)?.focus();
@@ -296,7 +299,7 @@
             }
         }
         if(custom)add(body,'small',t('Do not enter personal or confidential data. Your question goes to the selected AI service and may remain in browser history.','Не указывайте персональные и конфиденциальные данные. Вопрос получит выбранный ИИ-сервис. Текст может остаться в истории браузера.'));
-        if(design.hint!==false)add(body,'small',t('The question and page details open in an external chat ↗','Вопрос и данные страницы откроются во внешнем чате ↗'),'hint');
+        if(design.hint!==false)add(body,'small',t('The question and page details open in an external chat','Вопрос и данные страницы откроются во внешнем чате'),'hint');
         root.onkeydown=e=>{if(e.key==='Escape'){
             if(active)close(true);
             else if(launcher && !launcher.parentElement.hidden){toggle(false);launcher.focus();}
