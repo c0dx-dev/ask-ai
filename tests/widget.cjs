@@ -84,3 +84,24 @@ for(const id of names){
     assert.equal(target.hash,'');
     assert.equal(id==='alice'?JSON.parse(target.searchParams.get('alice_deeplink')).text:target.searchParams.get('q'),composed);
 }
+
+const customInput={mode:'both',parts:{chatgpt:['',' URL']},required:true,limit:200};
+for(const hint of [false,true]){
+    const panel=new Element();
+    mount(panel,[names,options,questions,'en','',{hint},customInput],simulate);
+    assert.equal(panel.children.some(el=>el.className==='c0dx-ask-ai-hint'),hint);
+    assert.ok(panel.children.some(el=>el.textContent.includes('confidential')));
+}
+for(const corner of [0,1,2,3]){
+    const shell=new Element();
+    mount(shell,[names,[0,0,0,1,0,corner,16,16],questions,'en','',{launcher:'circle'}],simulate);
+    const [launch,body]=shell.children;
+    assert.equal(launch['aria-expanded'],'false');
+    assert.equal(launch['aria-label'],'Ask AI');
+    body.querySelector=()=>null;
+    launch.onclick();
+    assert.equal(body.hidden,false);
+    assert.equal(launch['aria-label'],'Close');
+    launch.onclick();
+    assert.equal(body.hidden,true);
+}

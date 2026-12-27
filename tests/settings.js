@@ -91,6 +91,16 @@
     rows()[2].querySelector('[data-edit]').click();
     const mode = document.querySelector('[data-free="mode"]');
     set(mode,'both');
+    const variant=document.querySelector('[data-custom="alice"]');
+    variant.click();
+    const customText=document.querySelector('[data-template="alice"]');
+    check(customText.value.includes('[question]') && !customText.closest('[data-variant]').hidden,'visitor variant initialized');
+    set(customText,'[question] [excerpt]');
+    variant.click();variant.click();
+    check(customText.value==='[question] [excerpt]','visitor variant retained');
+    variant.click();
+    document.querySelector('[data-remove-template="alice"]').click();
+    check(!customText.value,'visitor variant removed');
     screen.querySelector('button').click();
     screen.querySelector('.c0dx-ask-ai-row button').click();
     const question=screen.querySelector('input');
@@ -108,11 +118,11 @@
     action('scope3');
     check(control('radius').value==='9'&&control('style').value==='brand','inherit and override');
     const gallery=get('gallery');
-    check(!gallery.hidden && gallery.querySelectorAll('[data-tile]').length===70,'gallery visible on entry');
+    check(!gallery.hidden && gallery.querySelectorAll('[data-tile]').length===72,'gallery visible on entry');
     action('gallery');action('gallery');
     check(!gallery.hidden && document.activeElement===gallery,'gallery link always navigates');
     action('back');action('saveStyle');check(studio.querySelector('dialog').open,'style dialog');
-    check(studio.querySelectorAll('[data-tile]').length===70,'gallery variants');
+    check(studio.querySelectorAll('[data-tile]').length===72,'gallery variants');
     studio.querySelector('[data-style-name]').value='Example style';
     action('store');
     check(studio.querySelector('[data-styles]').options.length===1,'style saved in draft');
@@ -128,5 +138,25 @@
     check(control('radius').value==='50','restore inherited radius');
     get('undo').click();get('confirm').click();
     check(control('radius').value==='9','undo design');
+    // Exercise the real CSS in the browser job. DOM-only runners have no layout engine.
+    if(document.documentElement.clientWidth){
+        action('scope0');
+        set(control('heading'),'left');
+        set(control('align'),'center');
+        const row=get('stage').querySelector('.c0dx-ask-ai-row');
+        const r=row.getBoundingClientRect();
+        const left=row.firstElementChild.getBoundingClientRect().left;
+        const right=row.lastElementChild.getBoundingClientRect().right;
+        check(r.width>0 && Math.abs(left+right-r.left-r.right)<3,'preview centers heading and buttons together');
+        action('scope3');
+        set(control('launcher'),'circle');
+        const panel=get('stage').querySelector('.c0dx-ask-ai-floating');
+        const launch=panel.querySelector('.c0dx-ask-ai-launch');
+        launch.click();
+        panel.querySelector('.c0dx-ask-ai-chatgpt').click();
+        const body=panel.querySelector('.c0dx-ask-ai-body');
+        check(Math.abs(body.getBoundingClientRect().right-launch.getBoundingClientRect().right)<1 &&
+              body.scrollWidth<=body.clientWidth+1,'top right panel pinned to launcher');
+    }
     document.body.dataset.test = 'passed';
 })();

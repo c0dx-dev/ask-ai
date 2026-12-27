@@ -32,6 +32,24 @@ ask_ai_assert( false === strpos( apply_filters( 'the_content', 'Body' ), 'data-c
 ask_ai_assert( ! $config[2] && '' === do_shortcode( '[c0dx_ask_ai]' ), 'all output off on a new site' );
 $clean[2] = true;
 update_option( 'c0dx_ask_ai_widgets', $clean );
+$legacy = $clean;
+$legacy_id = 'w-1546b6db2b619a6651170cf068186333';
+$legacy[0][0]['key'] = $legacy_id;
+$legacy[0][0]['name'] = 'Доставка';
+update_option( 'c0dx_ask_ai_widgets', $legacy );
+$read = c0dx_ask_ai_settings();
+ask_ai_assert( 'dostavka' === $read[0][0]['alias'] && get_option( 'c0dx_ask_ai_widgets' ) === $legacy, 'legacy aliases without database writes' );
+$short = do_shortcode( '[c0dx_ask_ai group="dostavka"]' );
+ask_ai_assert( '' !== $short && $short === c0dx_ask_ai_render( $legacy_id ) && str_contains( $short, $legacy_id ), 'short and old group share internal ID' );
+$read[0][0]['name'] = 'Other';
+$read[0][0]['alias'] = 'injected';
+$read[0][1]['name'] = 'Dostavka';
+$read[0][1]['key'] = 'w-1234567890123456';
+$renamed = c0dx_ask_ai_validate( $read );
+ask_ai_assert( 'dostavka' === $renamed[0][0]['alias'] && 'dostavka-2' === $renamed[0][1]['alias'], 'stable alias and collision suffix' );
+ask_ai_assert( c0dx_ask_ai_design_valid( [ 'launcher' => 'circle', 'inputStyle' => 'bar' ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'launcher' => 'html' ] ), 'allowed launcher and input styles' );
+update_option( 'c0dx_ask_ai_widgets', $clean );
 $prompts = $clean;
 $prompts[3] = [
     [ 'key' => 'company', 'name' => 'Company', 'value' => 'A & B' ],
@@ -215,7 +233,8 @@ foreach ( [ 'en_US' => 'en', 'ru_RU' => 'ru' ] as $site_locale => $language ) {
         && str_contains( $screen, 'c0dx_ask_ai_check_updates' )
         && str_contains( $screen, $ru ? 'Проверить обновления' : 'Check for updates' )
         && str_contains( $screen, $ru ? 'Добавить виджет' : 'Add widget' ), 'settings and update controls ' . $language );
-    file_put_contents( 'settings-' . $language . '.html', '<!doctype html><meta charset="UTF-8">' . $screen .
+    file_put_contents( 'settings-' . $language . '.html', '<!doctype html><meta charset="UTF-8">' .
+        '<style>' . file_get_contents( $dir . 'widget.css' ) . file_get_contents( $dir . 'admin.css' ) . '</style>' . $screen .
         '<script>' . file_get_contents( $dir . 'widget.js' ) . '</script>' .
         '<script>' . file_get_contents( $dir . 'admin.js' ) . '</script>' .
         '<script>' . file_get_contents( getenv( 'GITHUB_WORKSPACE' ) . '/tests/settings.js' ) . '</script>' );

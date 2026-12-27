@@ -79,15 +79,19 @@ function c0dx_ask_ai_render( string $key = 'articles' ): string {
     if ( ! $post ) {
         return '';
     }
+    $config = c0dx_ask_ai_settings();
+    [ $groups, $services, $enabled, $inserts ] = $config;
+    $group = array_column( $groups, null, 'key' )[ $key ] ?? array_column( $groups, null, 'alias' )[ $key ] ?? null;
+    if ( ! $group || ( $group['key'] !== $key && ( $group['alias'] ?? null ) !== $key ) ) {
+        return '';
+    }
+    $key = $group['key'];
     $override = c0dx_ask_ai_override( $post->ID );
     if ( '' !== $override && 'widget:' . $key !== $override ) {
         return '';
     }
-    $config = c0dx_ask_ai_settings();
-    [ $groups, $services, $enabled, $inserts ] = $config;
     $names = array_column( array_filter( $services, static fn( $p ) => $p[1] ), 0 );
-    $group = array_column( $groups, null, 'key' )[ $key ] ?? null;
-    if ( ! $enabled || ! $names || ! $group || ! $group['active'] ) {
+    if ( ! $enabled || ! $names || ! $group['active'] ) {
         return '';
     }
     $context = c0dx_ask_ai_context( $post );

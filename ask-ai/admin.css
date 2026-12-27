@@ -179,7 +179,7 @@
 #c0dx-ask-ai-designer .c0dx-ask-ai-setting input{margin:0}
 #c0dx-ask-ai-designer [data-notice]{margin:8px 0 0;overflow-wrap:anywhere}
 #c0dx-ask-ai-designer .c0dx-ask-ai-studio>div{min-width:0}
-#c0dx-ask-ai-designer .c0dx-ask-ai-studio aside strong{margin-inline-end:auto}
+#c0dx-ask-ai-designer .c0dx-ask-ai-studio aside>article>.c0dx-ask-ai-line>strong{margin-inline-end:auto}
 #c0dx-ask-ai-stage{position:relative;overflow:auto;isolation:isolate;border:1px solid #ccd0d4;height:390px;padding:14px;margin:12px auto;max-width:100%;box-sizing:border-box}
 #c0dx-ask-ai-stage .c0dx-ask-ai-floating{position:absolute}
 #c0dx-ask-ai-stage.c0dx-ask-ai-phone{width:375px}
@@ -198,3 +198,7 @@
 
 @media(max-width:960px){.c0dx-ask-ai-studio{grid-template-columns:1fr}.c0dx-ask-ai-studio aside{position:static;grid-row:1}}
 #c0dx-ask-ai-gallery .c0dx-ask-ai-row>span.c0dx-ask-ai-icon{width:38px;padding:0}
+#c0dx-ask-ai-designer .c0dx-ask-ai-setting .description{grid-column:1/-1;margin:0;font-size:12px}
+#c0dx-ask-ai-gallery .c0dx-ask-ai-row>span.c0dx-ask-ai-round{width:46px;height:46px;border-radius:50%;padding:0}
+.c0dx-ask-ai-admin [data-prompt^="visitor-"] label{font-weight:600}
+.c0dx-ask-ai-admin [data-prompt^="visitor-"]{margin-top:10px}

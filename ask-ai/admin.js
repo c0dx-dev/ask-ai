@@ -101,6 +101,7 @@
 
     function append(source, name) {
         const widget = clone(source);
+        delete widget.alias;
         widget.key = 'w-' + Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('');
         widget.name = name;
         let n = 1;
@@ -145,8 +146,11 @@
     }
     function placementFields(w) {
         if (!w.settings[0]) {
-            const codes = [`[c0dx_ask_ai group="${w.key}"]`,`<?php if ( function_exists( 'c0dx_ask_ai_render' ) ) { echo c0dx_ask_ai_render( '${w.key}' ); } ?>`];
-            return codes.map((code,i) => `<div class="c0dx-ask-ai-line"><strong>${i ? t('PHP for theme template','PHP для шаблона') : t('Shortcode for editor','Шорткод для редактора')}</strong>
+            if(!w.alias && /^w-[a-f0-9]{12,}$/.test(w.key))
+                return '<p class="description">'+t('Save the widget to generate a shortcode and PHP snippet from its name.','Сохраните виджет, чтобы получить шорткод и PHP-код с коротким именем группы.')+'</p>';
+            const group=w.alias||w.key;
+            const codes = [`[c0dx_ask_ai group="${group}"]`,`<?php if ( function_exists( 'c0dx_ask_ai_render' ) ) { echo c0dx_ask_ai_render( '${group}' ); } ?>`];
+            return '<p class="description">'+t('The group stays the same when you rename the widget.','Имя группы в коде не изменится, если переименовать виджет.')+'</p>'+codes.map((code,i) => `<div class="c0dx-ask-ai-line"><strong>${i ? t('PHP for theme template','PHP для шаблона') : t('Shortcode for editor','Шорткод для редактора')}</strong>
                 <button class="button button-small" data-snippet>${t('Copy','Копировать')}</button></div><code tabindex="0">${esc(code)}</code>`).join('');
         }
         const keys = new Set([...Object.keys(types), ...w.types]);
@@ -349,6 +353,13 @@
             templates:{default:{enabled:true,text:t('[question]\nUse this page: [url]','[question]\nИспользуй информацию со страницы [url]')}}};
     }
     const modes=['preset','own','both'];
+    function visitorTemplate(id,v){
+        const title=id==='default'?t('Main template','Общий шаблон'):t('Prompt for ','Шаблон запроса · ')+label(id);
+        return `<div data-prompt="visitor-${id}"><label>${title}
+            <textarea rows="3" data-template="${id}">${esc(v?.text||'')}</textarea></label>
+            <div class="c0dx-ask-ai-line">${picker()}
+            ${['question','url','title','excerpt'].map(k=>`<button type="button" class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}</div></div>`;
+    }
     function inputFields(w){
         const f=w.input||defaultInput();
         const option=(key,title)=>'<label><input type="checkbox" data-free="'+key+'"'+checked(f[key])+'> '+title+'</label>';
@@ -362,12 +373,17 @@
         <div class="c0dx-ask-ai-line">${option('multi',t('Multiline','Несколько строк'))}${option('required',t('Required','Обязательное поле'))}</div>
         <label ${f.required?'hidden':''}>${t('If empty, use','При пустом поле использовать')}
         <select data-free="fallback"><option value="-1">${t('Choose a question','Выберите вопрос')}</option>${w.questions.map(([name],i)=>'<option value="'+i+'" '+(f.fallback===i?'selected':'')+'>'+esc(name)+'</option>').join('')}</select></label>
-        <p>${t('Use [question] once and include [url] or [excerpt]. Other inserts work here too.','Добавьте [question] один раз и укажите [url] или [excerpt]. Другие вставки тоже доступны.')}</p>
-        ${['default',...providers.map(a=>a[0])].map(id=>{
-            const v=f.templates[id],on=id==='default'||v?.enabled;
-            return `<label>${id==='default'?t('Main template','Общий шаблон'):'<input type="checkbox" data-custom="'+id+'"'+checked(on)+'> '+t('Separate template · ','Отдельный шаблон · ')+label(id)}</label>
-            <textarea rows="3" aria-label="${id==='default'?t('Main template','Общий шаблон'):label(id)}" data-template="${id}" ${on?'':'hidden'}>${esc(v?.text||'')}</textarea>`;
-        }).join('')}</div>`;
+        <p class="description">${t('The exact text the visitor types replaces [question]. For example, “How much does delivery cost?” becomes part of the prompt. Insert [question] once and add the page link [url] or its summary [excerpt].','Вместо [question] в запрос попадёт текст посетителя, например «Сколько стоит доставка?». Вставьте [question] один раз и добавьте ссылку на страницу [url] или её краткое описание [excerpt].')}</p>
+        ${visitorTemplate('default',f.templates.default)}
+        <fieldset class="c0dx-ask-ai-variants"><legend>${t('Service-specific prompts','Отдельные запросы для ИИ')}</legend>
+        <p class="description">${t('Unchecked services use the main prompt. Unchecking keeps the separate text for later.','Без галочки сервис использует общий шаблон. Если снять галочку, отдельный текст сохранится на будущее.')}</p>
+        ${providers.map(([id])=>{
+            const v=f.templates[id];
+            return `<div class="c0dx-ask-ai-provider">
+            <label><input type="checkbox" data-custom="${id}"${checked(v?.enabled)}> ${label(id)}</label>
+            <div data-variant="${id}"${v?.enabled?'':' hidden'}>${visitorTemplate(id,v)}</div>
+            <button type="button" class="button-link button-link-delete" data-remove-template="${id}"${!v?.text||v.enabled?' hidden':''}>${t('Delete saved template','Удалить сохранённый шаблон')}</button></div>`;
+        }).join('')}</fieldset></div>`;
     }
     function previewInput(w){
         const f=w.input;
@@ -405,7 +421,8 @@
         size:t('Button size','Размер кнопок'),radius:t('Corner radius','Скругление'),icon:t('Icon size','Размер значка'),
         gap:t('Spacing','Интервал'),margin:t('Vertical margin','Отступ по вертикали'),
         names:t('Service names','Названия сервисов'),colors:t('Brand logos','Цветные логотипы'),
-        order:t('Questions in a row','Вопросы в строку'),hint:t('Transfer notice','Пояснение о переходе'),
+        order:t('Questions in a row','Вопросы в строку'),hint:t('Show external chat notice','Показывать подпись о внешнем чате'),
+        launcher:t('Floating button','Плавающая кнопка'),inputStyle:t('Visitor input','Поле своего вопроса'),
         sticky:t('Show floating shortcut after scrolling past the widget','Плавающая кнопка после прокрутки виджета'),
         stack:t('Logos on menu button','Логотипы на кнопке меню'),end:t('Align menu to right edge','Меню по правому краю'),
         hideNames:t('Hide names on phones','Скрыть названия на смартфонах'),mobile:t('Mobile display','На смартфоне'),
@@ -418,15 +435,17 @@
         menuBg:t('Menu background','Фон меню'),menuText:t('Menu text','Текст меню'),menuBorder:t('Menu border','Рамка меню')
     };
     const options={
+        launcher:[t('Text','С текстом'),t('Round icon','Круглый значок')],
+        inputStyle:[t('Standard','Обычное'),t('Compact bar','Компактная строка')],
         style:['Soft','Outline','Solid','Ghost','Brand'],
         theme:[t('Light','Светлая'),t('Dark','Тёмная')],
-        layout:[t('Inline','В строку'),t('Card','Отдельный блок'),t('Menu','Выпадающее меню')],
+        layout:[t('Inline','В строку'),t('Framed','В рамке'),t('Menu','Выпадающее меню')],
         heading:[t('Left','Слева'),t('Above','Сверху'),t('Right','Справа'),t('Below','Снизу'),t('Hidden','Скрыть')],
         align:[t('Left','Слева'),t('Center','По центру'),t('Right','Справа')],
         mobile:[t('Same as desktop','Как на компьютере'),t('Inline only','Только в тексте'),t('Hidden','Скрыть')],
         font:[t('Inherit','Как на сайте'),'Arial','Georgia',t('Monospace','Моноширинный')]
     };
-    const defaults={layout:'inline',style:'outline',theme:'light',heading:'left',align:'start',size:38,radius:50,icon:20,
+    const defaults={launcher:'text',inputStyle:'standard',layout:'inline',style:'outline',theme:'light',heading:'left',align:'start',size:38,radius:50,icon:20,
         gap:8,margin:12,colors:true,stack:true,hint:true,mobile:'same',layer:100,fontSize:14,menuRadius:12,duration:150,menuShadow:1};
     const effective=w=>({...appearance.common,...w?.design});
     const designFor=w=>({...defaults,names:!!w?.settings[1],order:!!w?.settings[2],...effective(w)});
@@ -441,7 +460,12 @@
         else if(key==='shadow'||key==='menuShadow')control='<select '+attr+'>'+[t('None','Нет'),t('Soft','Мягкая'),t('Strong','Выраженная')].map((s,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+s+'</option>').join('')+'</select>';
         else control='<input type="number" '+attr+' min="'+rule[0]+'" max="'+rule[1]+'" value="'+esc(v)+'">';
         const reset=target?t('Inherit','Как у всех'):t('Reset','Сбросить');
-        return '<div class="c0dx-ask-ai-setting"><label>'+words[key]+control+'</label><button type="button" class="button-link" data-inherit="'+key+'" '+(!own(changes,key)?'hidden':'')+'>'+reset+'</button></div>';
+        const notes={
+            hint:t('Adds “The question and page details open in an external chat” under the buttons. The privacy warning stays visible.','Под кнопками появится строка «Вопрос и данные страницы откроются во внешнем чате». Предупреждение о конфиденциальности останется.'),
+            launcher:t('Used in floating mode or after scrolling.','Для плавающего блока и кнопки после прокрутки.'),
+            inputStyle:t('Applies when visitors can type a question.','Для режимов «Свой вопрос» и «Оба варианта».')
+        };
+        return '<div class="c0dx-ask-ai-setting"><label>'+words[key]+control+'</label><button type="button" class="button-link" data-inherit="'+key+'" '+(!own(changes,key)?'hidden':'')+'>'+reset+'</button>'+(notes[key]?'<span class="description">'+notes[key]+'</span>':'')+'</div>';
     };
     function openTab(editing,widget=null){
         target=widget;general.hidden=editing;designer.hidden=!editing;
@@ -479,7 +503,7 @@
         <label>${t('Style name','Название стиля')}<input data-style-name type="text" maxlength="60" required autocomplete="off"></label>
         <div class="c0dx-ask-ai-line">${designButton('cancelStyle',t('Cancel','Отмена'))}<button type="button" class="button button-primary" data-action="store">${t('Save','Сохранить')}</button></div></dialog>
         <div class="c0dx-ask-ai-studio"><div>
-        ${group(t('Appearance','Оформление'),['layout','style','theme','size','radius','icon','colors','names','heading','align','order','hint'],true)}
+        ${group(t('Appearance','Оформление'),['layout','style','theme','launcher','inputStyle','size','radius','icon','colors','names','heading','align','order','hint'],true)}
         ${group(t('Spacing, menu and mobile','Отступы, меню и смартфоны'),['margin','gap','stack','end','hideNames','mobile','sticky'])}
         ${group(t('Advanced appearance','Расширенные настройки оформления'),['bg','fg','border','hover','hoverText','focus','label','inputBg','inputText','menuBg','menuText','menuBorder','layer','shadow','menuShadow','menuRadius','duration','font','fontSize'])}
         </div><aside><article><div class="c0dx-ask-ai-line"><strong>${t('Preview','Предпросмотр')}</strong>
@@ -530,7 +554,8 @@
             [t('Both modes','Оба варианта'),[[t('Row','В строку'),{order:true}],[t('List','Списком'),{order:false}],[t('Card','Блок'),{layout:'card',radius:8}]]],
             [words.heading,config.schema.heading.map((heading,i)=>[options.heading[i],{heading}])],
             [words.names,['soft','outline','brand'].map(style=>[style,{names:true,style}])],
-            [t('Floating shortcut','Плавающая кнопка'),['soft','solid','outline'].map(style=>[style,{style}])]
+            [t('Floating shortcut','Плавающая кнопка'),[...['soft','solid','outline'].map(style=>[style,{style,launcher:'text'}]),
+                [t('Round icon','Круглый значок'),{style:'solid',launcher:'circle'}]]]
         );
         groups.forEach(([name,items],group)=>{
             const title=document.createElement('h3');title.textContent=name;box.append(title);
@@ -550,7 +575,7 @@
                 if(group===6)sample='<span>'+t('Your question…','Ваш вопрос…')+'</span>'+icons;
                 if(group===7)sample='<span>'+t('Summary','Кратко')+'</span><span>'+t('Details','Подробнее')+'</span><span>'+t('Ask…','Спросить…')+'</span>';
                 if(group===8 && config.heading!=='hidden')sample=['right','bottom'].includes(config.heading)?icons+titleText:titleText+icons;
-                if(group===10)sample='<span>✦ '+t('Ask AI','Спросить ИИ')+'</span>';
+                if(group===10)sample=config.launcher==='circle'?'<span class="c0dx-ask-ai-round">'+root.c0dxAskAiBubble+'</span>':'<span>'+t('Ask AI','Спросить ИИ')+'</span>';
                 tile.innerHTML='<div class="c0dx-ask-ai-row">'+sample+'</div><small>'+esc(caption)+' · '+options.theme[theme==='dark'?1:0]+'</small>';
                 if(['top','bottom'].includes(config.heading))tile.querySelector('strong').style.flexBasis='100%';
                 if(config.order===false)tile.firstElementChild.style.flexDirection='column';
@@ -679,7 +704,11 @@
                 const id=b.dataset.custom;
                 f.templates[id]??={text:f.templates.default.text};
                 f.templates[id].enabled=b.checked;
-                draw();
+                const line=b.closest('.c0dx-ask-ai-provider');
+                line.querySelector('[data-variant]').hidden=!b.checked;
+                line.querySelector('textarea').value=f.templates[id].text;
+                line.querySelector('[data-remove-template]').hidden=b.checked||!f.templates[id].text;
+                if(!b.checked&&!f.templates[id].text.trim())delete f.templates[id];
             }else f.templates[b.dataset.template].text=b.value;
             refresh();return;
         }
@@ -731,6 +760,18 @@
         const b = e.target.closest('button');
         if (!b) return;
         if(b.hasAttribute('data-designer')){openTab(true,current);tabs.scrollIntoView();return;}
+        if (b.dataset.removeTemplate) {
+            delete current.input.templates[b.dataset.removeTemplate];
+            b.closest('.c0dx-ask-ai-provider').querySelector('textarea').value='';
+            b.hidden=true;refresh();return;
+        }
+        if (b.dataset.token) {
+            const field = b.closest('[data-prompt]').querySelector('textarea');
+            field.setRangeText(b.dataset.token,field.selectionStart,field.selectionEnd,'end');
+            field.focus();
+            field.dispatchEvent(new Event('input',{bubbles:true}));
+            return;
+        }
         if (b.dataset.clear) {
             const field = b.closest('.c0dx-ask-ai-provider').querySelector('textarea');
             field.closest('[data-variant]').hidden = true;
@@ -763,13 +804,6 @@
         else {
             const d = b.closest('details');
             i = +d.dataset.q;
-            if (b.dataset.token) {
-                const field = b.closest('[data-prompt]').querySelector('textarea');
-                field.setRangeText(b.dataset.token,field.selectionStart,field.selectionEnd,'end');
-                field.focus();
-                field.dispatchEvent(new Event('input',{bubbles:true}));
-                return;
-            }
             if (b.dataset.step) {
                 move(questions,i,+b.dataset.step);
                 i += +b.dataset.step;

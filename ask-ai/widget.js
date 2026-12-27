@@ -29,6 +29,8 @@
         return parts[0] + question + parts[1];
     }
 
+    const bubble = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M21 11.5c0 4.7-4 8.5-9 8.5a10 10 0 0 1-4-.8L3 21l1.5-4.9A8 8 0 0 1 3 11.5C3 6.8 7 3 12 3s9 3.8 9 8.5Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6"/></svg>';
+
     function mount(root, [names, settings, questions, language = 'en', heading = '', design = {}, free = null], simulate) {
         const ru = language === 'ru', t = (en,local) => ru ? local : en;
         const labelFor = id => serviceLabel(id, language);
@@ -49,7 +51,8 @@
         root.lang = ru ? 'ru' : 'en';
         const put = (k,v) => root.style.setProperty('--'+prefix+k, v);
         const style = design.style || 'outline';
-        root.classList.add(prefix+style, prefix+(design.theme || 'light'), prefix+(design.layout || 'inline'));
+        root.classList.add(prefix+style, prefix+(design.theme || 'light'));
+        if(design.inputStyle==='bar')root.classList.add(prefix+'bar');
         const size = design.size || 38;
         if (root.style.setProperty) {
             const vars = {size:size+'px',radius:(design.radius ?? 50)+'px',icon:(design.icon || Math.round(size*.54))+'px',
@@ -69,18 +72,32 @@
         const inline = !(floating && !(phone==='inline' && mobile()));
         const hybrid = design.sticky && !floating && !(phone==='inline' && mobile());
         if (phone==='off' && mobile()) { root.hidden=true;return; }
-        let body=root, launcher;
+        if(inline)root.classList.add(prefix+(design.layout || 'inline'));
+        let body=root, launcher, toggle;
         if (!inline || hybrid) {
             const anchor=hybrid ? add(root,'div','','anchor') : null;
             const shell=hybrid ? add(root,'div','','shell') : root;
-            shell.classList.add(prefix+'floating');
+            shell.classList.add(prefix+'floating',prefix+(corner%2?'west':'east'),prefix+(corner<2?'south':'north'));
             shell.style[corner % 2 ? 'left' : 'right'] = x+'px';
             shell.style[corner < 2 ? 'bottom' : 'top'] = y+'px';
             shell.style.maxWidth='calc(100% - '+(x+8)+'px)';
             shell.style.maxHeight='calc(100% - '+(y+8)+'px)';
             launcher=add(shell,'button',t('Ask AI','Спросить ИИ'),'launch');
             body=add(hybrid ? anchor : shell,'div','','body');
-            const toggle = open => {
+            const round=design.launcher==='circle';
+            if(round){
+                launcher.classList.add(prefix+'round');
+                shell.classList.add(prefix+'mini');
+            }
+            toggle = open => {
+                shell.style.width=open?'348px':'fit-content';
+                const title=open?t('Close','Закрыть'):t('Ask AI','Спросить ИИ');
+                if(round){
+                    if(open)launcher.textContent='×';
+                    else launcher.innerHTML=bubble;
+                    launcher.title=title;
+                    launcher.setAttribute('aria-label',title);
+                }else launcher.textContent=title;
                 launcher.setAttribute('aria-expanded',String(open));
                 body.hidden=!open;
                 if(open) body.querySelector('button,input,textarea')?.focus({preventScroll:true});
@@ -113,7 +130,15 @@
                         view?.removeEventListener('scroll',update);
                     };
                 }
-            }else toggle(false);
+            }else {
+                toggle(false);
+                if(simulate && root.parentElement){
+                    const view=root.parentElement;
+                    const pin=()=>{shell.style.transform='translateY('+view.scrollTop+'px)';};
+                    view.addEventListener('scroll',pin,{passive:true});pin();
+                    root.c0dxDispose=()=>view.removeEventListener('scroll',pin);
+                }
+            }
         }
         const row=add(body,'div','','row');
         const title=heading || (multiple || only ? t('Ask AI','Спросить у ИИ') : questions[0][0]);
@@ -180,7 +205,12 @@
                 if(name || names.length===1)ask(name||names[0]);
                 else {row.querySelector('button').focus();status.textContent=t('Choose an AI service.','Выберите ИИ-сервис.');}
             };
-            if(name)add(line,'button',t('Ask','Спросить')+' · '+labelFor(name)+' ↗').onclick=()=>ask(name);
+            if(name){
+                const title=t('Ask','Спросить')+' · '+labelFor(name)+' ↗';
+                const submit=add(line,'button',design.inputStyle==='bar'?'↗':title,'submit');
+                submit.title=title;submit.setAttribute('aria-label',title);
+                submit.onclick=()=>ask(name);
+            }
         }
         if(only)input(row);
         function show(name,button,keyboard){
@@ -266,10 +296,10 @@
             }
         }
         if(custom)add(body,'small',t('Do not enter personal or confidential data. Your question goes to the selected AI service and may remain in browser history.','Не указывайте персональные и конфиденциальные данные. Вопрос получит выбранный ИИ-сервис. Текст может остаться в истории браузера.'));
-        else if(design.hint!==false)add(body,'small',t('The selected chat will receive the prompt with page details ↗','Запрос с данными страницы откроется в выбранном чате ↗'));
+        if(design.hint!==false)add(body,'small',t('The question and page details open in an external chat ↗','Вопрос и данные страницы откроются во внешнем чате ↗'),'hint');
         root.onkeydown=e=>{if(e.key==='Escape'){
             if(active)close(true);
-            else if(launcher && !launcher.parentElement.hidden){body.hidden=true;launcher.setAttribute('aria-expanded','false');launcher.focus();}
+            else if(launcher && !launcher.parentElement.hidden){toggle(false);launcher.focus();}
         }};
         root.onfocusout=e=>{if(e.relatedTarget && !root.contains(e.relatedTarget))close();};
         if(!simulate)document.addEventListener('click',e=>{if(!root.contains(e.target))close();});
@@ -287,6 +317,7 @@
     if (admin) {
         admin.c0dxAskAiPreview = mount;
         admin.c0dxAskAiIcon = icon;
+        admin.c0dxAskAiBubble = bubble;
         admin.c0dxAskAiDestination = destination;
         admin.c0dxAskAiLabel = id => serviceLabel(id, admin.lang);
     }

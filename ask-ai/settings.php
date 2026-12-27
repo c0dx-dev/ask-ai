@@ -23,6 +23,42 @@ function c0dx_ask_ai_storage( array $settings ): array {
     return $settings;
 }
 
+// Keep the internal ID stable for post overrides and existing embeds.
+function c0dx_ask_ai_aliases( array $widgets ): array {
+    $used = array_fill_keys( array_merge( [ 'articles', 'services' ], array_column( $widgets, 'key' ) ), true );
+    foreach ( $widgets as &$widget ) {
+        if ( isset( $widget['alias'] ) && ! isset( $used[ $widget['alias'] ] ) ) {
+            $used[ $widget['alias'] ] = true;
+        } else {
+            unset( $widget['alias'] );
+        }
+    }
+    unset( $widget );
+    foreach ( $widgets as &$widget ) {
+        if ( isset( $widget['alias'] ) || ! preg_match( '/^w-[a-f0-9]{12,}$/D', $widget['key'] ) ) {
+            continue;
+        }
+        $map = array_combine(
+            preg_split( '//u', 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', -1, PREG_SPLIT_NO_EMPTY ),
+            explode( ',', 'a,b,v,g,d,e,yo,zh,z,i,y,k,l,m,n,o,p,r,s,t,u,f,kh,ts,ch,sh,shch,,y,,e,yu,ya' )
+        );
+        $upper = preg_split( '//u', 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ', -1, PREG_SPLIT_NO_EMPTY );
+        $name = strtr( remove_accents( $widget['name'] ), $map + array_combine( $upper, array_values( $map ) ) );
+        $slug = trim( substr( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $name ) ), 0, 40 ), '-' );
+        if ( '' === $slug || is_numeric( $slug ) ) {
+            $slug = 'widget' . ( $slug ? '-' . $slug : '' );
+        }
+        $alias = $slug;
+        for ( $i = 2; isset( $used[ $alias ] ); $i++ ) {
+            $alias = $slug . '-' . $i;
+        }
+        $widget['alias'] = $alias;
+        $used[ $alias ] = true;
+    }
+    unset( $widget );
+    return $widgets;
+}
+
 function c0dx_ask_ai_settings(): array {
     $saved = get_option( 'c0dx_ask_ai_widgets' );
     if ( is_array( $saved ) ) {
@@ -57,6 +93,7 @@ function c0dx_ask_ai_settings(): array {
             }
         }
         unset( $widget );
+        $saved[0] = c0dx_ask_ai_aliases( $saved[0] );
         return $saved;
     }
     return c0dx_ask_ai_defaults();
@@ -120,7 +157,9 @@ function c0dx_ask_ai_validate( $data ): ?array {
     }
     $available = c0dx_ask_ai_types();
     // A provider of custom post types may be temporarily inactive.
-    $existing = array_column( c0dx_ask_ai_settings()[0], 'types', 'key' );
+    $previous = c0dx_ask_ai_settings()[0];
+    $existing = array_column( $previous, 'types', 'key' );
+    $aliases = array_column( $previous, 'alias', 'key' );
     $names = [];
     foreach ( $data[0] as $g ) {
         if ( ! is_array( $g ) || ! is_string( $g['name'] ?? null ) ||
@@ -136,6 +175,9 @@ function c0dx_ask_ai_validate( $data ): ?array {
         if ( ! $name || ! is_string( $key ) || ! preg_match( '/^[a-z0-9_-]+$/D', $key ) ||
             isset( $keys[ $key ] ) || ! is_array( $s ) || count( $s ) !== 8 ||
             empty( $g['questions'] ) || ! is_array( $g['questions'] ) ) {
+            return null;
+        }
+        if ( in_array( $key, $aliases, true ) ) {
             return null;
         }
         $keys[ $key ] = true;
@@ -199,6 +241,9 @@ function c0dx_ask_ai_validate( $data ): ?array {
             return null;
         }
         $extra = isset( $g['design'] ) ? [ 'design' => $g['design'] ] : [];
+        if ( isset( $aliases[ $key ] ) ) {
+            $extra['alias'] = $aliases[ $key ];
+        }
         if ( isset( $g['input'] ) ) {
             $input = c0dx_ask_ai_input_settings( $g['input'], $library, count( $questions ) );
             if ( ! $input ) {
@@ -208,7 +253,7 @@ function c0dx_ask_ai_validate( $data ): ?array {
         }
         $widgets[] = compact( 'key', 'name', 'questions', 'active', 'heading', 'types' ) + [ 'settings' => $s ] + $extra;
     }
-    $result = [ $widgets, array_values( $providers ), $data[2], $inserts ];
+    $result = [ c0dx_ask_ai_aliases( $widgets ), array_values( $providers ), $data[2], $inserts ];
     if ( isset( $data[4] ) ) {
         $design = $data[4];
         if ( ! is_array( $design ) || ! c0dx_ask_ai_design_valid( $design['common'] ?? null ) ||
@@ -241,6 +286,7 @@ function c0dx_ask_ai_design_schema(): array {
         'mobile' => [ 'same', 'inline', 'off' ],
         'colors' => true, 'stack' => true, 'end' => true, 'names' => true, 'order' => true,
         'hideNames' => true, 'hint' => true, 'sticky' => true,
+        'launcher' => [ 'text', 'circle' ], 'inputStyle' => [ 'standard', 'bar' ],
         'size' => [ 28, 72 ], 'radius' => [ 0, 50 ], 'icon' => [ 10, 36 ],
         'gap' => [ 0, 24 ], 'margin' => [ 0, 64 ], 'duration' => [ 0, 800 ],
         'shadow' => [ 0, 2 ], 'menuShadow' => [ 0, 2 ], 'layer' => [ 1, 99999 ],
