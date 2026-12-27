@@ -60,9 +60,12 @@ foreach ( [
 ] as $site_locale => $expected ) {
     $ru = 'ru' === $expected;
     $defaults = c0dx_ask_ai_settings();
-    ask_ai_assert( $expected === c0dx_ask_ai_language()
-        && ( $ru ? 'Статьи' : 'Articles' ) === $defaults[0][0]['name']
-        && c0dx_ask_ai_validate( $defaults ) === $defaults, 'defaults for ' . $site_locale );
+    ask_ai_assert( $expected === c0dx_ask_ai_language(), 'language ' . $site_locale );
+    ask_ai_assert( ( $ru ? 'Статьи' : 'Articles' ) === $defaults[0][0]['name'], 'widget name ' . $site_locale );
+    // Validation rebuilds each widget with a different associative key order.
+    $validated = c0dx_ask_ai_validate( $defaults );
+    ask_ai_assert( $validated && $validated == $defaults && $validated === c0dx_ask_ai_validate( $validated ),
+        'valid defaults ' . $site_locale );
 }
 
 foreach ( [ 'en_US' => 'en', 'ru_RU' => 'ru' ] as $site_locale => $language ) {
@@ -86,7 +89,7 @@ foreach ( [ 'en_US' => 'en', 'ru_RU' => 'ru' ] as $site_locale => $language ) {
 }
 update_user_meta( 1, 'locale', $previous_profile );
 
-$legacy = $config;
+$legacy = c0dx_ask_ai_validate( $config );
 $legacy[0][0]['name'] = 'Custom / Свой';
 $legacy[0][0]['questions'] = [ [ 'Example', 'My question [title] [url]' ] ];
 $legacy[1] = [ [ 'Алиса AI', true ], [ 'ChatGPT', false ] ];
