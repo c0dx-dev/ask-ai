@@ -4,6 +4,15 @@
     const ru = location.pathname.endsWith('settings-ru.html');
     check(document.querySelector('.c0dx-ask-ai-admin').lang === (ru ? 'ru' : 'en'), 'site language');
     check(get('items').textContent.includes(ru ? 'Шаблон запроса' : 'Prompt template'), 'editor');
+    const initialState = get('message').dataset.state;
+    get('help').click();
+    check(get('guide').open && get('guide-content').querySelector('details').open &&
+        get('guide-content').textContent.includes(ru?'Первый запуск':'Quick start'),'localized guide');
+    get('guide-close').click();
+    get('help').click();
+    check(get('guide-content').querySelectorAll('details').length===8,'guide reopens without duplicates');
+    get('guide-close').click();
+    check(!get('guide').open && initialState===get('message').dataset.state,'guide leaves settings unchanged');
     const screen = get('screen');
     check(!get('enabled').checked && screen.querySelectorAll('button').length === 3, 'preview while disabled');
     const rows = () => get('catalog').querySelectorAll('tbody tr');
@@ -103,6 +112,10 @@
     choose(prompt,0);
     get('close').click();
     check(prompt.value===original,'cancel preset');
+    choose(prompt,0);
+    get('confirm').click();
+    check(prompt.value.includes('[title]') && prompt.value.includes('[url]') &&
+        prompt.value.includes(ru?'статью':'article'),'article preset');
     choose(prompt,2);
     get('confirm').click();
     check(prompt.value.includes('[url]') && prompt.value.includes(ru?'таблицы':'tables'),'specifications preset');
@@ -121,8 +134,8 @@
     check(customText.value.includes('[question]') && !customText.closest('[data-variant]').hidden,'visitor variant initialized');
     choose(customText,1);
     get('confirm').click();
-    check(customText.value.split('[question]').length===2 && customText.value.includes('[excerpt]') &&
-        !customText.value.includes('[url]'),'visitor excerpt preset');
+    check(customText.value.split('[question]').length===2 && customText.value.includes('[title]') &&
+        customText.value.includes('[url]') && customText.value.includes(ru?'услуги':'service'),'visitor service preset');
     set(customText,'[question] [excerpt]');
     variant.click();variant.click();
     check(customText.value==='[question] [excerpt]','visitor variant retained');

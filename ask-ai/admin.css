@@ -80,6 +80,14 @@
 .c0dx-ask-ai-admin output[data-state="error"] { color: #b32d2e; }
 .c0dx-ask-ai-admin dialog { width: min(460px,80vw); border: 1px solid #c3c4c7; padding: 20px; }
 .c0dx-ask-ai-admin dialog p { white-space: pre-line; overflow-wrap: anywhere; }
+#c0dx-ask-ai-guide { width: min(700px,94vw); max-height: 85vh; box-sizing: border-box; padding: 0; }
+#c0dx-ask-ai-guide header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: white; border-bottom: 1px solid #dcdcde; padding: 14px 18px; }
+#c0dx-ask-ai-guide h2 { margin: 0; }
+#c0dx-ask-ai-guide-content { padding: 16px 18px 6px; }
+#c0dx-ask-ai-guide details { scroll-margin-top: 85px; }
+#c0dx-ask-ai-guide summary { font-size: 14px; padding: 12px; }
+#c0dx-ask-ai-guide details[open] summary { background: #f0f6fc; }
+#c0dx-ask-ai-guide p { font-size: 14px; margin: 12px; line-height: 1.55; }
 .c0dx-ask-ai-admin dialog::backdrop { background: #0007; }
 @media (max-width: 600px) {
     .c0dx-ask-ai-pair { display: block; }

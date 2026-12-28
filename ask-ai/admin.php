@@ -67,7 +67,7 @@ function c0dx_ask_ai_admin(): void {
             </div>
             <p class="description"><?php esc_html_e( 'Visitors can open a preset question about the current page in an AI service of their choice.', 'ask-ai' ); ?></p>
             <div class="c0dx-ask-ai-spread">
-                <button type="button" class="button" id="c0dx-ask-ai-help"><?php esc_html_e( 'Description and examples', 'ask-ai' ); ?></button>
+                <button type="button" class="button" id="c0dx-ask-ai-help" aria-haspopup="dialog" aria-controls="c0dx-ask-ai-guide"><?php esc_html_e( 'Description and examples', 'ask-ai' ); ?></button>
                 <div>
                     <a href="https://github.com/c0dx-dev/ask-ai" target="_blank" rel="noopener noreferrer">GitHub</a>
                     <span aria-hidden="true"> · </span>
@@ -141,6 +141,12 @@ function c0dx_ask_ai_admin(): void {
             <button id="c0dx-ask-ai-undo" class="button" disabled><?php esc_html_e( 'Discard changes', 'ask-ai' ); ?></button>
             <output role="status" id="c0dx-ask-ai-message"></output>
         </footer>
+        <dialog id="c0dx-ask-ai-guide" aria-labelledby="c0dx-ask-ai-guide-title">
+            <header><h2 id="c0dx-ask-ai-guide-title"><?php esc_html_e( 'Description and examples', 'ask-ai' ); ?></h2>
+                <button type="button" class="button" id="c0dx-ask-ai-guide-close"><?php esc_html_e( 'Close', 'ask-ai' ); ?></button>
+            </header>
+            <div id="c0dx-ask-ai-guide-content"></div>
+        </dialog>
         <dialog aria-labelledby="c0dx-ask-ai-title" id="c0dx-ask-ai-dialog">
             <h2 id="c0dx-ask-ai-title"></h2><p id="c0dx-ask-ai-body"></p>
             <button class="button" id="c0dx-ask-ai-close"><?php esc_html_e( 'Close', 'ask-ai' ); ?></button>

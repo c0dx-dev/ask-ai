@@ -48,10 +48,67 @@
         get('dialog').showModal();
     }
     get('close').onclick = () => get('dialog').close();
-    get('help').onclick = () => dialog(t('Using Ask AI','Как настроить Ask AI'), t(
-        'Select services and edit a widget. Try one summary question for articles or several questions about a service. Check the preview, enable display and save. For manual placement, insert the shortcode or PHP snippet.\n\nIf the chat is empty, check the link and template. If the full question and URL arrived, the service may still be unable to read the page or its tabs. Changing the prompt cannot guarantee access.',
-        'Выберите сервисы и откройте виджет. Для статьи подойдёт один вопрос о главном, для услуги — несколько вопросов об условиях заказа. Проверьте предпросмотр, включите показ и сохраните настройки. При ручном размещении вставьте шорткод в материал или PHP-код в шаблон.\n\nЕсли чат пуст, проверьте ссылку и шаблон. Даже получив вопрос и адрес целиком, сервис может не открыть страницу или пропустить часть материала во вкладках. Изменение вопроса не гарантирует доступ к странице.'
-    ));
+    const guide=get('guide');
+    get('guide-close').onclick=()=>guide.close();
+    get('help').onclick=()=>{
+        const content=get('guide-content');
+        if(!content.children.length) {
+            const section=(title,...paragraphs)=>{
+                const details=document.createElement('details');
+                const heading=document.createElement('summary');
+                heading.textContent=title;
+                details.append(heading);
+                for(const text of paragraphs) {
+                    const p=document.createElement('p');
+                    p.textContent=text;
+                    details.append(p);
+                }
+                details.open=!content.children.length;
+                content.append(details);
+            };
+            section(t('Quick start','Первый запуск'),
+                t('1. Select the AI services and arrange them in display order. Open a widget with Edit or create one.',
+                  '1. Выберите ИИ-сервисы и расставьте их в нужном порядке. Нажмите «Редактировать» у виджета или создайте новый.'),
+                t('2. Enable the widget, choose automatic placement and select the content types. Add a question and choose a template.',
+                  '2. Включите виджет, выберите автоматическое размещение и отметьте типы материалов. Добавьте вопрос и выберите шаблон.'),
+                t('3. Check the preview. Enable site-wide display, save and open a published page. Only the live widget opens an external chat.',
+                  '3. Проверьте предпросмотр. Включите показ виджетов на сайте, сохраните настройки и откройте опубликованную страницу. Переход в чат работает только на сайте.'));
+            section(t('Where the widget appears','Размещение и исключения'),
+                t('One automatic widget can cover several types. Each type accepts one active automatic widget. Choose before or after content, or a floating corner. In the post editor, choose a widget for that page or turn it off.',
+                  'Один автоматический виджет можно назначить нескольким типам материалов. На каждый тип доступен один активный автоматический виджет. Выберите положение до или после текста либо угол для плавающего блока. В редакторе отдельной страницы можно назначить виджет или отключить показ.'),
+                t('For manual placement, save the widget, then copy its shortcode into a Shortcode block or its PHP snippet into the theme template. Renaming the widget keeps the group key.',
+                  'Для ручного размещения сохраните виджет. Скопируйте его шорткод в блок «Шорткод» или PHP-код в шаблон темы. При переименовании виджета ключ group сохранится.'));
+            section(t('Questions and templates','Готовые вопросы и шаблоны'),
+                t('Visitors see the question label. The chat receives the prompt. For example, label a button “Key points” and choose Article under Templates. Review the text and confirm replacement. You can edit it before saving.',
+                  'Посетитель видит название вопроса, а в чат передаётся текст запроса. Например, назовите вопрос «Что здесь главное?» и выберите «Шаблоны…» → «Статья». Проверьте текст и подтвердите замену. До сохранения его можно отредактировать.'),
+                t('Choose Article, Service or Product by content, regardless of WordPress type. Product also works without WooCommerce. To change one service only, enable its separate prompt. Uncheck it to use the main prompt again.',
+                  'Выбирайте «Статья», «Услуга» или «Товар» по содержанию. Статья может быть страницей WordPress, а товар — частью каталога без WooCommerce. Для отдельного ИИ включите его шаблон. Снимите галочку, чтобы вернуться к общему тексту.'));
+            section(t('Placeholders and reusable text','Переменные и фрагменты'),
+                t('Include [url] for the current page address or [excerpt] for the manually written excerpt. If the excerpt is empty, the option that needs it is hidden. The plugin does not extract the article body.',
+                  'Укажите [url] для адреса материала или [excerpt] для отрывка, заполненного вручную. Если отрывка нет, вариант с ним скроется. Полный текст статьи плагин не извлекает.'),
+                t('[title] is the page title. [site_name], [site_url] and [domain] insert the site name, home address and domain.',
+                  '[title] — заголовок материала. [site_name] — название сайта, [site_url] — адрес главной страницы, [domain] — домен.'),
+                t('Save a reusable instruction with the key rules, then use it like this: Summarize “[title]” at [url]. [rules] The key is fixed after saving. Editing its value updates all prompts that use it.',
+                  'Сохраните общую инструкцию с ключом rules. Пример запроса — «Перескажи статью „[title]“ по ссылке [url]. [rules]». После сохранения ключ менять нельзя. Новое значение подставится во все запросы с этим ключом.'));
+            section(t('Visitor questions and privacy','Свой вопрос и конфиденциальность'),
+                t('Allow visitor questions alone or alongside preset questions. Use [question] exactly once. Example: Answer this question using [url] — [question]. Set a length limit and select a fallback question if the field is optional.',
+                  'Разрешите посетителю задать свой вопрос отдельно или вместе с готовыми вариантами. Используйте [question] ровно один раз. Пример — «Ответь по материалу [url] на вопрос посетителя — [question]». Задайте лимит символов. Для необязательного поля выберите запасной вопрос.'),
+                t('The visitor’s text and substituted values travel in the external chat URL and may remain in browser history. Keep private data out of questions and inserts.',
+                  'Текст посетителя и значения вставок передаются в адресе внешнего чата и могут остаться в истории браузера. Не включайте в вопросы и вставки конфиденциальные данные.'));
+            section(t('Design and preview','Оформление и предпросмотр'),
+                t('Start with a gallery style in the designer. Shared settings apply unless a widget overrides them. Save a custom style to reuse it. Check the phone view, dark background and scrolling. Preview controls do not change the site theme.',
+                  'В конструкторе выберите стиль из галереи. Общие настройки действуют, пока вы не задали свои для виджета. Собственное оформление можно сохранить как стиль. Проверьте вид на смартфоне, тёмном фоне и при прокрутке. Переключатели предпросмотра не меняют тему сайта.'));
+            section(t('Troubleshooting','Если что-то не работает'),
+                t('No widget? Check both display switches, the page override, content type and selected services. If changes are missing, clear the site cache. If the theme skips automatic placement, try the shortcode.',
+                  'Виджета нет? Проверьте общий показ, активность виджета, исключения страницы, тип материала и выбранные сервисы. Если видна старая версия, очистите кеш сайта. Если тема пропускает автоматическую вставку, попробуйте шорткод.'),
+                t('Empty chat? Check whether the full question arrived and try a shorter prompt. Grok may ask for confirmation. Even with the correct URL, a service may miss tabs or fail to read a page. Check its sources and compare the answer with the page.',
+                  'Чат пуст? Проверьте, дошёл ли вопрос целиком, и попробуйте сократить запрос. Grok может попросить подтвердить отправку. Даже получив верный адрес, ИИ может пропустить вкладки или не прочитать страницу. Сверьте источники и ответ с оригиналом.'));
+            section(t('Updates and removal','Обновление и удаление'),
+                t('Check for updates in settings and install via WordPress. Deactivation keeps settings. To erase site data, enable the deletion option and save before uninstalling.',
+                  'Проверьте наличие обновлений в настройках и установите обновление через WordPress. При деактивации настройки сохраняются. Чтобы удалить данные плагина с этого сайта, включите очистку и сохраните настройки до удаления плагина.'));
+        }
+        guide.showModal();
+    };
 
     function arrows(index, length, name) {
         return [-1,1].map(step => {
@@ -310,34 +367,30 @@
     }
     // Store the editable text, so future preset changes cannot overwrite saved prompts.
     const presets = [
-        [t('Short summary','Краткий пересказ'),
-            t('Summarize the main idea and up to three key points in your own words.',
-              'Сформулируй главную мысль и выдели до трёх ключевых тезисов своими словами.')],
-        [t('Excerpt without a link','По отрывку без ссылки'),
-            t('Briefly explain the main idea of this excerpt.','Кратко объясни основную мысль этого отрывка.')],
-        [t('Terms and specifications','Условия и характеристики'),
-            t('List the stated specifications, prices and terms. Keep the original values and units.',
-              'Перечисли указанные характеристики, цены и условия. Сохрани точные значения и единицы измерения.')]
+        [t('Article','Статья'),
+            t('Read the article “[title]” at [url].','Прочитай статью «[title]» по ссылке [url].'),
+            t('Summarize it in plain language. Highlight key points, important facts and practical advice, if any. Preserve important dates, figures and limitations. Avoid repetition and generalities.',
+              'Кратко изложи её содержание простыми словами. Выдели основные тезисы, важные факты и практические рекомендации, если они есть. Сохрани значимые даты, цифры и ограничения. Избегай повторений и общих фраз.')],
+        [t('Service','Услуга'),
+            t('Read the description of the service “[title]” at [url].','Изучи описание услуги «[title]» по ссылке [url].'),
+            t('Explain in plain language what the service does, who it is for and what problem it solves. List what is included, prices, time frames and terms where published. Separate facts from advertising claims.',
+              'Объясни простыми словами, в чём заключается услуга, кому она подходит и какую задачу решает. Перечисли, что входит в услугу, укажи стоимость, сроки и условия оказания, если они опубликованы. Отделяй конкретную информацию от рекламных утверждений.')],
+        [t('Product','Товар'),
+            t('Read the product page for “[title]” at [url], including accessible tabs, tables and specifications.',
+              'Изучи карточку товара «[title]» по ссылке [url], включая доступные вкладки, таблицы и разделы характеристик.'),
+            t('Briefly explain the intended use, key specifications, package contents and usage details. Include price and availability if published. Preserve exact values and units.',
+              'Кратко расскажи о назначении товара, основных характеристиках, комплектации и особенностях использования. Укажи цену и наличие, если они опубликованы. Сохрани точные технические значения и единицы измерения.')]
     ];
     function presetText(i, visitor) {
-        const task = visitor ? '[question]' : presets[i][1];
-        if (i===1) return task+'\n'+t(
-            'Use only the excerpt below. If it lacks information, say what is missing.\n\n[excerpt]',
-            'Используй только отрывок ниже. Если данных недостаточно, укажи, чего не хватает.\n\n[excerpt]');
-        const source = t('Use only this page: [url]','Используй только эту страницу: [url]');
-        const scope = i===2 ? t(
-            'Check the tables and specification tabs if accessible. Mention any sections you could not read. Distinguish missing information from inaccessible content.',
-            'Проверь доступные таблицы и вкладки с характеристиками. Укажи, какие разделы не удалось прочитать. Не делай вывод об отсутствии данных на всей странице, если видишь только её часть.') :
-            t('If you cannot read the page, say so. Do not guess from its title or address.',
-              'Если страницу не удалось прочитать, скажи об этом. Не делай выводов по заголовку или адресу.');
-        return [task,source,scope].join('\n');
+        const [,source,task]=presets[i];
+        return [source, visitor ? t('Answer this question: [question]','Ответь на вопрос: [question]') : task,
+            t('Use only information from this page. Do not invent missing details. Mention any page or section you could not read.',
+              'Используй только сведения с указанной страницы. Не додумывай отсутствующие данные. Если страница или отдельные разделы недоступны для чтения, сообщи об этом.')
+        ].join('\n');
     }
-    function presetName(i,visitor) {
-        return visitor && i===0 ? t('Based on the page','По странице') : presets[i][0];
-    }
-    function presetPicker(visitor=false) {
+    function presetPicker() {
         return '<select data-preset aria-label="'+t('Choose a prompt template','Выбрать готовый шаблон')+'"><option value="">'+
-            t('Templates…','Шаблоны…')+'</option>'+presets.map((_,i)=>'<option value="'+i+'">'+presetName(i,visitor)+'</option>').join('')+'</select>';
+            t('Templates…','Шаблоны…')+'</option>'+presets.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select>';
     }
     root.addEventListener('change',e=>{
         const el=e.target;
@@ -347,9 +400,7 @@
         el.value='';
         const visitor=field.hasAttribute('data-template');
         const text=presetText(i,visitor);
-        const note=i===1 ? t('Requires a manual excerpt. Without one, this option is hidden.',
-            'Нужен заполненный вручную отрывок. Без него этот вариант вопроса скроется.') : '';
-        dialog(presetName(i,visitor),[text,note].filter(Boolean).join('\n\n'),
+        dialog(presets[i][0],text,
             t('Replace prompt','Заменить текст запроса'),()=>{
                 field.value=text;
                 field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -374,7 +425,7 @@
                 return `<div class="c0dx-ask-ai-provider">
                     <label><input type="checkbox" data-service="${id}"${checked(v?.enabled)}> ${label(id)}</label>
                     <div data-variant="${id}"${v?.enabled?'':' hidden'}>${promptField(v?.text||'',id)}
-                    <p class="description">${t('Use [excerpt] instead of [url] to send a summary without a link.','Чтобы передать отрывок без ссылки, используйте [excerpt] вместо [url].')}</p></div>
+                    <p class="description">${t('This text replaces the main prompt for this service only.','Для этого сервиса текст целиком заменит основной запрос.')}</p></div>
                     <button class="button-link button-link-delete" data-clear="${id}"${!v?.text||v.enabled?' hidden':''}>${t('Delete saved template','Удалить сохранённый шаблон')}</button>
                 </div>`;
             }).join('')}
@@ -409,7 +460,7 @@
         const title=id==='default'?t('Main template','Общий шаблон'):t('Prompt for ','Шаблон запроса · ')+label(id);
         return `<div data-prompt="visitor-${id}"><label>${title}
             <textarea rows="3" data-template="${id}">${esc(v?.text||'')}</textarea></label>
-            <div class="c0dx-ask-ai-line">${presetPicker(true)}${picker()}
+            <div class="c0dx-ask-ai-line">${presetPicker()}${picker()}
             ${['question','url','title','excerpt'].map(k=>`<button type="button" class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}</div></div>`;
     }
     function inputFields(w){
