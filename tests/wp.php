@@ -209,6 +209,53 @@ ask_ai_assert( '0.1.1' === C0DX_Ask_AI_Updater::select( [ $release ], 'stable' )
 $release['assets'][0]['browser_download_url'] = 'https://example.org/ask-ai.zip';
 ask_ai_assert( null === C0DX_Ask_AI_Updater::select( [ $release ], 'stable' ), 'foreign package' );
 
+// Exercise the registered hooks without contacting GitHub or replacing installed files.
+require_once ABSPATH . 'wp-admin/includes/file.php';
+$release['tag_name'] = 'v99.0.0'; // Keep the fixture newer than the installed build.
+$release['assets'][0]['browser_download_url'] = 'https://github.com/c0dx-dev/ask-ai/releases/download/v99.0.0/ask-ai.zip';
+$plugin_file = 'ask-ai/ask-ai.php';
+$plugin_data = [ 'UpdateURI' => 'https://github.com/c0dx-dev/ask-ai', 'Version' => '0.1.0' ];
+$check_update = static fn() => apply_filters( 'update_plugins_github.com', false, $plugin_data, $plugin_file, [] );
+$cache_key = 'c0dx_ask_ai_update_stable_v2';
+$mock_http = static function ( $pre, $args, $url ) use ( &$response, &$release ) {
+    if ( 'https://api.github.com/repos/c0dx-dev/ask-ai/releases/latest' === $url ) {
+        return $response;
+    }
+    if ( $release['assets'][0]['browser_download_url'] === $url && ! empty( $args['filename'] ) ) {
+        file_put_contents( $args['filename'], 'incomplete download' );
+        return [ 'response' => [ 'code' => 200 ], 'headers' => [], 'body' => '' ];
+    }
+    return new WP_Error( 'unexpected_request' );
+};
+add_filter( 'pre_http_request', $mock_http, 10, 3 );
+foreach ( [
+    'not_found' => [ 'response' => [ 'code' => 404 ] ],
+    'error' => new WP_Error( 'offline' ),
+] as $expected => $response ) {
+    delete_site_transient( $cache_key );
+    ask_ai_assert( false === $check_update() && $expected === C0DX_Ask_AI_Updater::status( '0.1.0' )['state'], 'update status ' . $expected );
+}
+foreach ( [ 'wp=99.0;php=8.0', 'wp=6.8;php=99.0', 'wp=6.8;php=8.0' ] as $requirements ) {
+    delete_site_transient( $cache_key );
+    $release['assets'][0]['label'] = $requirements;
+    $response = [ 'response' => [ 'code' => 200 ], 'body' => wp_json_encode( $release ) ];
+    $offer = $check_update();
+    if ( str_contains( $requirements, '99.0' ) ) {
+        ask_ai_assert( false === $offer && 'incompatible' === C0DX_Ask_AI_Updater::status( '0.1.0' )['state'], 'reject ' . $requirements );
+    }
+}
+ask_ai_assert( '99.0.0' === $offer['version'] && 'current' === C0DX_Ask_AI_Updater::status( '99.0.0' )['state'], 'new and current versions' );
+$other = [ 'slug' => 'tgnotify' ];
+ask_ai_assert( $other === apply_filters( 'update_plugins_github.com', $other, [], 'tgnotify/tgnotify.php', [] ), 'preserve another plugin offer' );
+$offer['new_version'] = $offer['version'];
+$mock_updates = static fn() => (object) [ 'response' => [ $plugin_file => (object) $offer ] ];
+add_filter( 'pre_site_transient_update_plugins', $mock_updates );
+$result = apply_filters( 'upgrader_pre_download', false, $offer['package'], null, [ 'plugin' => $plugin_file ] );
+remove_filter( 'pre_site_transient_update_plugins', $mock_updates );
+remove_filter( 'pre_http_request', $mock_http, 10 );
+delete_site_transient( $cache_key );
+ask_ai_assert( is_wp_error( $result ) && 'c0dx_ask_ai_update_checksum' === $result->get_error_code(), 'reject corrupt download' );
+
 wp_set_current_user( 1 );
 require_once WP_PLUGIN_DIR . '/ask-ai/admin.php';
 $dir = WP_PLUGIN_DIR . '/ask-ai/';
