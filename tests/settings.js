@@ -10,17 +10,17 @@
         get('guide-content').textContent.includes(ru?'Первый запуск':'Quick start'),'localized guide');
     get('guide-close').click();
     get('help').click();
-    check(get('guide-content').querySelectorAll('details').length===8,'guide reopens without duplicates');
+    check(get('guide-content').querySelectorAll('details').length===9,'guide reopens without duplicates');
     get('guide-close').click();
     check(!get('guide').open && initialState===get('message').dataset.state,'guide leaves settings unchanged');
     const screen = get('screen');
-    check(!get('enabled').checked && screen.querySelectorAll('button').length === 3, 'preview while disabled');
+    check(!get('enabled').checked && screen.querySelectorAll('button:not(.c0dx-ask-ai-info)').length === 3, 'preview while disabled');
     const rows = () => get('catalog').querySelectorAll('tbody tr');
     const edit = rows()[1].querySelector('td > div > [data-edit]');
     check(edit.textContent === (ru ? 'Редактировать' : 'Edit'), 'explicit edit action');
     edit.click();
     screen.querySelector('button').click();
-    check(screen.querySelectorAll('button').length === 5, 'service questions');
+    check(screen.querySelectorAll('button:not(.c0dx-ask-ai-info)').length === 5, 'service questions');
     screen.querySelector('button:last-child[aria-expanded]').click();
     screen.querySelector('.c0dx-ask-ai-row + div button').click();
     check(get('result').textContent.includes('Grok'), 'preview target');
@@ -167,6 +167,40 @@
     const studio=get('designer');
     const control=k=>studio.querySelector('[data-look="'+k+'"]');
     const action=k=>studio.querySelector('[data-action="'+k+'"]').click();
+    const info=()=>get('stage').querySelector('.c0dx-ask-ai-info');
+    const details=()=>get('stage').querySelector('.c0dx-ask-ai-details');
+    const caption=()=>get('stage').querySelector('.c0dx-ask-ai-hint');
+    check(caption().textContent.includes(ru?'авторизация':'sign in'),'default notice');
+    get('stage').querySelector('.c0dx-ask-ai-launch').click();
+    info().scrollIntoView({block:'center'});
+    info().dispatchEvent(new Event('pointerenter'));
+    check(!details().hidden,'hover reveals details');
+    if(document.documentElement.clientWidth && details().showPopover){
+        const bounds=details().getBoundingClientRect();
+        check(details().matches(':popover-open') && bounds.width>0 && bounds.height>0 &&
+            bounds.left>=0 && bounds.right<=innerWidth && bounds.top>=0 && bounds.bottom<=innerHeight,'floating notice fits viewport');
+    }
+    info().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    info().focus();
+    check(!details().hidden && info().getAttribute('aria-expanded')==='true','focus reveals details');
+    info().dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    check(details().hidden,'escape dismisses details');
+    info().click();check(!details().hidden,'tap reveals details');
+    info().click();check(details().hidden,'second tap dismisses details');
+    control('hint').click();
+    check(!info() && studio.querySelector('[data-notice-fields]').hidden,'hide notice and fields');
+    control('hint').click();
+    action('scope0');
+    set(control('hintText'),'Shared notice');
+    action('scope3');
+    check(control('hintText').value==='Shared notice','inherit common notice');
+    set(control('hintText'),'Local notice');
+    set(control('hintDetails'),'<b>plain text only</b>');
+    check(caption().textContent.includes('Local notice') && !details().querySelector('b') &&
+        details().textContent==='<b>plain text only</b>','safe custom notice');
+    studio.querySelector('[data-inherit="hintText"]').click();
+    check(caption().textContent.includes('Shared notice'),'reset local notice');
+    set(control('hintDetails'),'Local details');
     set(control('radius'),'9');
     action('scope0');
     set(control('style'),'brand');
@@ -187,6 +221,8 @@
     };
     await get('save').onclick();
     check(payload[0][2].questions[0][2].alice.text===searchText && payload[0][2].input.templates.alice.text==='[domain] [question] [title]','save both search variants');
+    check(payload[0][2].design.hintDetails==='Local details' && payload[4].common.hintText==='Shared notice' &&
+        !('hintDetails' in payload[4].styles[0].values),'notice settings saved independently of styles');
     check(payload[0][2].input.mode==='both' && payload[4].common.style==='brand' &&
           !JSON.stringify(payload).includes('plain text'),'exclude visitor input from AJAX');
     action('scope3');

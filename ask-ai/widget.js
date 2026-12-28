@@ -33,6 +33,86 @@
 
     const bubble = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M21 11.5c0 4.7-4 8.5-9 8.5a10 10 0 0 1-4-.8L3 21l1.5-4.9A8 8 0 0 1 3 11.5C3 6.8 7 3 12 3s9 3.8 9 8.5Z"/><path d="M8 11.5h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6"/></svg>';
 
+    function noticeDefaults(language) {
+        return language==='ru' ? {
+            hintText:'Сайт только передаёт запрос выбранному ИИ-сервису. Для получения ответа может потребоваться авторизация.',
+            hintDetails:'Ответ формирует выбранный сервис. Сайт не предоставляет доступ к ИИ и не получает ответ. Сервис сам устанавливает лимиты и решает, нужен ли аккаунт или подписка.'
+        } : {
+            hintText:'This site only passes your request to the selected AI service. You may need to sign in to get an answer.',
+            hintDetails:'The selected service generates the answer. This site does not provide access to AI or receive the answer. The service sets its own limits and may require an account or subscription.'
+        };
+    }
+
+    let noticeId=0;
+    function addNotice(add,body,design,language) {
+        const defaults=noticeDefaults(language);
+        const line=add(body,'small',(design.hintText||'').trim()||defaults.hintText,'hint');
+        line.append(document.createTextNode('\u2060'));
+        const button=add(line,'button','i','info');
+        const box=add(line,'span',(design.hintDetails||'').trim()||defaults.hintDetails,'details');
+        box.id=prefix+'details-'+(++noticeId);
+        box.hidden=true;
+        box.setAttribute('role','tooltip');
+        button.setAttribute('aria-label',language==='ru'?'Как работает виджет':'How the widget works');
+        button.setAttribute('aria-describedby',box.id);
+        button.setAttribute('aria-expanded','false');
+        // Use the top layer to avoid clipping in the scrolling floating panel.
+        const topLayer=typeof box.showPopover==='function';
+        if(topLayer)box.popover='manual';
+        let timer,pinned=false;
+        function position(){
+            if(box.hidden || !topLayer)return;
+            const r=button.getBoundingClientRect(), w=document.documentElement.clientWidth;
+            const above=r.top, below=window.innerHeight-r.bottom;
+            if(above<0 || below<0 || r.right<0 || r.left>w)return hide();
+            box.style.maxHeight=Math.max(0,Math.max(above,below)-12)+'px';
+            box.style.left=Math.max(8,Math.min(w-box.offsetWidth-8,r.left+(r.width-box.offsetWidth)/2))+'px';
+            box.style.top=(below>=above?r.bottom+3:r.top-box.offsetHeight-3)+'px';
+        }
+        function outside(e){if(!line.contains(e.target))hide();}
+        function escape(e){
+            if(e.key==='Escape'){e.stopPropagation();hide();}
+        }
+        function show(){
+            clearTimeout(timer);
+            if(!box.hidden)return;
+            box.hidden=false;
+            if(topLayer)box.showPopover();
+            button.setAttribute('aria-expanded','true');
+            document.addEventListener('keydown',escape,true);
+            document.addEventListener('pointerdown',outside,true);
+            window.addEventListener('resize',position);
+            window.addEventListener('scroll',position,true);
+            position();
+        }
+        function hide(){
+            clearTimeout(timer);
+            pinned=false;
+            if(box.hidden)return;
+            if(topLayer && box.isConnected)box.hidePopover();
+            box.hidden=true;
+            button.setAttribute('aria-expanded','false');
+            document.removeEventListener('keydown',escape,true);
+            document.removeEventListener('pointerdown',outside,true);
+            window.removeEventListener('resize',position);
+            window.removeEventListener('scroll',position,true);
+        }
+        button.onfocus=show;
+        button.onblur=e=>{if(e.relatedTarget!==box)hide();};
+        box.onblur=e=>{if(e.relatedTarget!==button)hide();};
+        button.onclick=()=>{
+            if(pinned)hide();
+            else {show();pinned=true;}
+        };
+        for(const node of [button,box]){
+            node.onpointerenter=e=>{if(e.pointerType!=='touch')show();};
+            node.onpointerleave=()=>{
+                if(!pinned && document.activeElement!==button)timer=setTimeout(hide,200);
+            };
+        }
+        return hide;
+    }
+
     function mount(root, [names, settings, questions, language = 'en', heading = '', design = {}, free = null], simulate) {
         const ru = language === 'ru', t = (en,local) => ru ? local : en;
         const labelFor = id => serviceLabel(id, language);
@@ -301,7 +381,11 @@
             }
         }
         if(custom)add(body,'small',t('Do not enter personal or confidential data. Your question goes to the selected AI service and may remain in browser history.','Не указывайте персональные и конфиденциальные данные. Вопрос получит выбранный ИИ-сервис. Текст может остаться в истории браузера.'));
-        if(design.hint!==false)add(body,'small',t('The question and page details open in an external chat','Вопрос и данные страницы откроются во внешнем чате'),'hint');
+        if(design.hint!==false){
+            const hideNotice=addNotice(add,body,design,language);
+            const dispose=root.c0dxDispose;
+            root.c0dxDispose=()=>{hideNotice();dispose?.();};
+        }
         root.onkeydown=e=>{if(e.key==='Escape'){
             if(active)close(true);
             else if(launcher && !launcher.parentElement.hidden){toggle(false);launcher.focus();}
@@ -320,6 +404,7 @@
     });
     const admin = document.querySelector('.c0dx-ask-ai-admin');
     if (admin) {
+        admin.c0dxAskAiNotice = noticeDefaults(admin.lang);
         admin.c0dxAskAiPreview = mount;
         admin.c0dxAskAiIcon = icon;
         admin.c0dxAskAiBubble = bubble;

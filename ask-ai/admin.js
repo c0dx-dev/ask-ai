@@ -73,6 +73,13 @@
                   '2. Включите виджет, выберите автоматическое размещение и отметьте типы материалов. Добавьте вопрос и выберите шаблон.'),
                 t('3. Check the preview. Enable site-wide display, save and open a published page. Only the live widget opens an external chat.',
                   '3. Проверьте предпросмотр. Включите показ виджетов на сайте, сохраните настройки и откройте опубликованную страницу. Переход в чат работает только на сайте.'));
+            section(t('How the widget works','Как работает виджет'),
+                t('Ask AI prepares a request and opens the external chat selected by the visitor. The plugin does not provide AI access, process the request with an AI model or receive the answer.',
+                  'Ask AI формирует запрос и открывает выбранный посетителем внешний чат. Плагин не предоставляет доступ к нейросетям, не обрабатывает запрос с помощью ИИ и не получает ответ.'),
+                t('The service sets its own sign-in requirements, usage limits and subscription terms. It may be unable to read the page and its answers may contain errors.',
+                  'Каждый сервис сам определяет, нужен ли вход в аккаунт или платная подписка и какие действуют лимиты. ИИ может не прочитать страницу или ошибиться в ответе.'),
+                t('In the appearance builder, edit the notice and its details for the whole site or a single widget. Visitors can hover over the information icon, tap it or focus it with Tab. Escape closes the details.',
+                  'В конструкторе оформления можно изменить подпись и подробности для всего сайта или отдельного виджета. Чтобы увидеть подробности, наведите указатель на значок «i», коснитесь его или перейдите к нему клавишей Tab. Клавиша Esc закроет подсказку.'));
             section(t('Where the widget appears','Размещение и исключения'),
                 t('One automatic widget can cover several types. Each type accepts one active automatic widget. Choose before or after content, or a floating corner. In the post editor, choose a widget for that page or turn it off.',
                   'Один автоматический виджет можно назначить нескольким типам материалов. На каждый тип доступен один активный автоматический виджет. Выберите положение до или после текста либо угол для плавающего блока. В редакторе отдельной страницы можно назначить виджет или отключить показ.'),
@@ -530,7 +537,8 @@
         size:t('Button size','Размер кнопок'),radius:t('Corner radius','Скругление'),icon:t('Icon size','Размер значка'),
         gap:t('Spacing','Интервал'),margin:t('Vertical margin','Отступ по вертикали'),
         names:t('Service names','Названия сервисов'),colors:t('Brand logos','Цветные логотипы'),
-        order:t('Questions in a row','Вопросы в строку'),hint:t('Show external chat notice','Показывать подпись о внешнем чате'),
+        order:t('Questions in a row','Вопросы в строку'),hintText:t('Notice text','Текст подписи'),hintDetails:t('Details under the info icon','Подробности по значку «i»'),
+        hint:t('Show external chat notice','Показывать подпись о внешнем чате'),
         launcher:t('Floating button','Плавающая кнопка'),inputStyle:t('Visitor input','Поле своего вопроса'),
         sticky:t('Show floating shortcut after scrolling past the widget','Плавающая кнопка после прокрутки виджета'),
         stack:t('Logos on menu button','Логотипы на кнопке меню'),end:t('Align menu to right edge','Меню по правому краю'),
@@ -564,13 +572,19 @@
         const attr='data-look="'+key+'" aria-label="'+words[key]+'"';
         let control;
         if(rule===true)control='<input type="checkbox" '+attr+checked(v)+'>';
+        else if(rule==='text'){
+            const limit=key==='hintText'?300:1200;
+            control='<textarea '+attr+' maxlength="'+limit+'" rows="'+(limit===300?3:5)+'" placeholder="'+
+                esc(root.c0dxAskAiNotice[key])+'">'+esc(values[key]??root.c0dxAskAiNotice[key])+'</textarea>';
+        }
         else if(rule==='color')control='<input type="color" '+attr+' value="'+esc(v)+'">';
         else if(options[key])control='<select '+attr+'>'+options[key].map((s,i)=>'<option value="'+rule[i]+'" '+(v===rule[i]?'selected':'')+'>'+s+'</option>').join('')+'</select>';
         else if(key==='shadow'||key==='menuShadow')control='<select '+attr+'>'+[t('None','Нет'),t('Soft','Мягкая'),t('Strong','Выраженная')].map((s,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+s+'</option>').join('')+'</select>';
         else control='<input type="number" '+attr+' min="'+rule[0]+'" max="'+rule[1]+'" value="'+esc(v)+'">';
         const reset=target?t('Inherit','Как у всех'):t('Reset','Сбросить');
         const notes={
-            hint:t('Adds “The question and page details open in an external chat” under the buttons. The privacy warning stays visible.','Под кнопками появится строка «Вопрос и данные страницы откроются во внешнем чате». Предупреждение о конфиденциальности останется.'),
+            hint:t('The privacy warning for visitor questions stays visible.','Предупреждение о конфиденциальности для своего вопроса останется видимым.'),
+            hintDetails:t('Hover or tap ⓘ in the preview. Empty fields use the default text.','Наведите указатель на ⓘ в предпросмотре или нажмите на значок. Пустое поле возвращает стандартный текст.'),
             launcher:t('Used in floating mode or after scrolling.','Для плавающего блока и кнопки после прокрутки.'),
             inputStyle:t('Applies when visitors can type a question.','Для режимов «Свой вопрос» и «Оба варианта».')
         };
@@ -594,7 +608,8 @@
         if(!widgets.includes(target))target=null;
         if(!widgets.includes(sampleWidget))sampleWidget=widgets[0];
         const values=designFor(target),changes=target?target.design||{}:appearance.common;
-        const group=(title,keys,open=false)=>'<details '+(open?'open':'')+'><summary>'+title+'</summary>'+keys.map(k=>fieldHtml(k,values,changes)).join('')+'</details>';
+        const group=(title,keys,open=false)=>'<details '+(open?'open':'')+'><summary>'+title+'</summary>'+keys.map(k=>fieldHtml(k,values,changes)).join('')+
+            (keys.includes('hint')?`<div data-notice-fields ${values.hint?'':'hidden'}>${fieldHtml('hintText',values,changes)}${fieldHtml('hintDetails',values,changes)}</div>`:'')+'</details>';
         const list=widgets.map((w,i)=>'<option value="'+i+'" '+(w===sampleWidget?'selected':'')+'>'+esc(w.name)+'</option>').join('');
         designer.innerHTML=`<div class="c0dx-ask-ai-line">${[null,...widgets].map((w,i)=>designButton('scope'+i,w?esc(w.name):t('Common appearance','Общее оформление'),w===target)).join('')}</div>
         <article class="c0dx-ask-ai-scope"><div class="c0dx-ask-ai-line">
@@ -701,6 +716,7 @@
         const rule=config.schema[k];
         if(el.type==='number'&&(!el.value||!el.validity.valid))return;
         patch()[k]=rule===true?el.checked:Array.isArray(rule)&&typeof rule[0]==='number'?Number(el.value):el.value;
+        if(k==='hint')designer.querySelector('[data-notice-fields]').hidden=!el.checked;
         el.closest('div').querySelector('[data-inherit]').hidden=false;
         live();message();
     };
@@ -747,7 +763,7 @@
         if(action==='apply'&&i>=0){
             const values=clone(appearance.styles[i].values);
             const old=target?target.design:appearance.common;
-            for(const k of ['mobile','sticky'])if(old && own(old,k))values[k]=old[k];
+            for(const k of ['mobile','sticky','hintText','hintDetails'])if(old && own(old,k))values[k]=old[k];
             if(target)target.design=values;else appearance.common=values;
         }
         if(action==='delete'&&i>=0){
@@ -762,7 +778,7 @@
                 input.reportValidity();return;
             }
             const values=designFor(target);
-            delete values.sticky;delete values.mobile;
+            delete values.sticky;delete values.mobile;delete values.hintText;delete values.hintDetails;
             appearance.styles.push({name,values});
         }
         drawDesign();message();

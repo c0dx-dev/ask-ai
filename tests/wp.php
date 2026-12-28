@@ -7,6 +7,13 @@ function ask_ai_assert( $ok, $case ) {
 }
 $config = c0dx_ask_ai_settings();
 $clean = c0dx_ask_ai_validate( $config );
+$notice = $config;
+$notice[4] = [ 'common' => [ 'hintText' => 'Site notice' ], 'styles' => [] ];
+$notice[0][0]['design'] = [ 'hintDetails' => 'Details' ];
+$saved_notice = c0dx_ask_ai_validate( $notice );
+ask_ai_assert( $notice[4] === $saved_notice[4] && $notice[0][0]['design'] === $saved_notice[0][0]['design'] &&
+    ! c0dx_ask_ai_design_valid( [ 'hintText' => [] ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'hintDetails' => str_repeat( 'x', 5000 ) ] ), 'custom notices' );
 $search_context = [ '[title]' => 'A & B', '[domain]' => 'example.org', '[site_url]' => 'https://example.org/' ];
 ask_ai_assert( 'Find A & B on https://example.org/' === c0dx_ask_ai_prompt( 'Find [title] on [site_url]', [], $search_context ), 'search by title and site URL' );
 ask_ai_assert( [ 'example.org ', ' A & B' ] === c0dx_ask_ai_parts( '[site] [question] [title]', [ 'site' => '[domain]' ], $search_context ), 'search split across visitor slot' );

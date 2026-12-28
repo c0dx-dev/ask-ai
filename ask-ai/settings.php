@@ -297,6 +297,7 @@ function c0dx_ask_ai_design_schema(): array {
         'mobile' => [ 'same', 'inline', 'off' ],
         'colors' => true, 'stack' => true, 'end' => true, 'names' => true, 'order' => true,
         'hideNames' => true, 'hint' => true, 'sticky' => true,
+        'hintText' => 'text', 'hintDetails' => 'text',
         'launcher' => [ 'text', 'circle' ], 'inputStyle' => [ 'standard', 'bar' ],
         'size' => [ 28, 72 ], 'radius' => [ 0, 50 ], 'icon' => [ 10, 36 ],
         'gap' => [ 0, 24 ], 'margin' => [ 0, 64 ], 'duration' => [ 0, 800 ],
@@ -314,6 +315,8 @@ function c0dx_ask_ai_design_valid( $values ): bool {
         $rule = $schema[ $key ] ?? null;
         if ( true === $rule ) {
             $valid = is_bool( $value );
+        } elseif ( 'text' === $rule ) {
+            $valid = is_string( $value ) && strlen( $value ) <= 4 * ( 'hintText' === $key ? 300 : 1200 );
         } elseif ( 'color' === $rule ) {
             $valid = is_string( $value ) && preg_match( '/^#[a-f0-9]{6}$/iD', $value );
         } elseif ( is_array( $rule ) && is_int( $rule[0] ) ) {
