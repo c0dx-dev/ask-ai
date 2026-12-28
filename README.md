@@ -2,23 +2,24 @@
 
 [Русская версия](README.ru.md)
 
-A WordPress plugin that lets visitors send a preset question about the current page to an AI service of their choice.
+Ask AI lets WordPress visitors choose a preset question or write their own about the current page and open it in an AI service of their choice.
 
 [Releases](https://github.com/c0dx-dev/ask-ai/releases) · [Changelog](https://github.com/c0dx-dev/ask-ai/blob/main/CHANGELOG.md)
 
-**This plugin is in development.** No stable release has been published.
+[Download ask-ai.zip](https://github.com/c0dx-dev/ask-ai/releases/latest/download/ask-ai.zip)
 
 ## How it works
 
-The site administrator prepares questions for different types of content. For example, readers can request a summary of an article or ask what a service includes. The widget adds the page link to the question and opens the conversation in the selected service.
+An article widget can offer a summary. A service page can suggest what to ask before ordering. The site owner chooses which questions to show and whether to allow visitors to type their own. Each service can use its own template with a page link or a manually written excerpt.
 
-With one question, selecting a service opens the chat immediately. With several questions, visitors choose a service first, then a question. If only one service is enabled, the widget shows all question choices immediately.
+With a single preset question and no text field, selecting a service opens the chat immediately. With several questions, visitors choose a service first, then a question. If only one service is enabled, the widget shows all question choices immediately.
 
 ## Features
 
 - The plugin supports [ChatGPT](https://chatgpt.com/) and [Alice AI](https://alice.yandex.ru/). The administrator selects the services and sets their order across the site. No API key is required.
 - Each widget has its own questions, layout and placement. Service buttons can show icons alone or icons with names. Questions can appear in a list or a row.
 - The settings page includes a local preview. Selecting a question in the preview does not open a chat or send a request.
+- Use the **Appearance builder** to choose a light or dark style, customize the floating button and save styles for other widgets.
 
 ## System requirements
 
@@ -29,27 +30,33 @@ Ask AI requires WordPress 6.8 or later and PHP 8.0 or later. The widget uses Jav
 The installation package is `ask-ai.zip`. GitHub’s automatically generated source archives do not have the WordPress plugin package layout.
 
 1. In WordPress, go to **Plugins → Add Plugin → Upload Plugin**, select `ask-ai.zip`, install it and activate the plugin.
-2. Open **Settings → c0dx: Ask AI**. Enable at least one service and set the order of the buttons.
-3. Choose a widget or select **Добавить виджет** (Add widget). Set up the questions and preview the layout.
-4. Select **Сохранить изменения** (Save changes). Placement is manual by default. Insert the shortcode in a public post or page and check it as a visitor.
+2. Open **Ask AI** in the WordPress sidebar. Enable at least one service and set the button order.
+3. Choose a widget or click **Add widget**. Configure the questions and preview the layout.
+4. Turn on **Show widgets on the site** and click **Save settings**. Placement is manual by default. Insert a shortcode in a public post or page and check the result as a visitor.
 
-The widget editor and default questions are in Russian. The administrator can change the question labels and prompt templates.
+The interface and examples use Russian for sites set to Russian, Belarusian or Kazakh, and English otherwise. Changing the site language preserves saved questions.
 
 | Default widget | Visitor action | Shortcode |
 |---|---|---|
-| Статьи (Articles) | Request an article summary | `[c0dx_ask_ai group="articles"]` |
-| Услуга (Service) | Ask what the service includes or what to clarify before ordering | `[c0dx_ask_ai group="services"]` |
+| Articles | Request an article summary | `[c0dx_ask_ai group="articles"]` |
+| Service | Ask what the service includes or what to clarify before ordering | `[c0dx_ask_ai group="services"]` |
 
 ## Question templates
 
 The widget shows a short label for each question. The plugin uses the template to build the full prompt, which visitors can see when they open the chat.
 
+Include `[url]` or `[excerpt]` in each template. For visitor input, include `[question]` exactly once. If a required value is missing, the widget hides the affected option for that service.
+
 | Placeholder | Value |
 |---|---|
-| `[url]` | Page permalink. Required in every template. |
+| `[url]` | Page permalink |
 | `[title]` | Page title |
 | `[site_name]` | Site name |
-| `[lang]` | Site language code |
+| `[site_url]` | Site address |
+| `[domain]` | Site domain |
+| `[excerpt]` | Manually written excerpt |
+| `[question]` | Text the visitor types in the widget |
+| `[lang]` | Site language code (legacy templates) |
 
 For example, the following template asks for a short summary.
 
@@ -69,7 +76,7 @@ if ( function_exists( 'c0dx_ask_ai_render' ) ) {
 ?>
 ```
 
-**Automatic placement.** The plugin can insert one widget per content type on posts, pages or products. For an inline widget, the theme’s use of the WordPress `the_content` filter determines where “before” and “after” appear. If the widget is missing or appears in the wrong place, use manual placement.
+**Automatic placement.** The plugin can insert one widget per content type on public content types, including posts, pages and products. For an inline widget, the theme’s use of the WordPress `the_content` filter determines where “before” and “after” appear. If the widget is missing or appears in the wrong place, use manual placement.
 
 **Floating widget.** Choose a corner of the screen and set the horizontal and vertical offsets. Check that the widget leaves menus and other controls accessible on mobile devices.
 
@@ -77,7 +84,7 @@ An Ask AI shortcode in the post content disables automatic placement on that pag
 
 ## Privacy and limitations
 
-The widget contacts the selected AI service only when the visitor opens the chat. The destination URL contains the prompt, the page permalink and any other substituted values. These may appear in browser history. The widget does not read form fields, send the full article or store conversations.
+When a visitor opens a chat, the URL contains the prompt, including any visitor input and page data used by the template. The URL may remain in browser history. Avoid personal or confidential information. Ask AI does not store conversations or read other forms.
 
 Use only public data. The plugin skips unpublished and password-protected content, previews and the standard WooCommerce cart, checkout and account pages. If another plugin restricts access to published content, make sure the widget does not appear on those pages.
 
@@ -86,6 +93,10 @@ An AI service may submit the prompt immediately or require sign-in. Its answer m
 ## Updates
 
 The WordPress server checks [GitHub Releases](https://github.com/c0dx-dev/ask-ai/releases) for updates. The stable channel is selected by default. The updater checks the version, compatibility, package URL and SHA-256 checksum during the WordPress update process.
+
+## Uninstalling
+
+Deactivation preserves settings. To erase plugin data, enable the option under **Plugin removal** and save before uninstalling. This option is off by default. Remove any shortcodes from your content manually.
 
 ## Feedback
 

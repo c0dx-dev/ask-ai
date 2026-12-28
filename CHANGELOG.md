@@ -2,9 +2,14 @@
 
 [Releases](https://github.com/c0dx-dev/ask-ai/releases)
 
-## Unreleased
+## 0.2.0
 
 ### English
+
+- Let visitors choose a preset question, type their own or do both. Use `[question]` to place their text in a service-specific prompt.
+- Choose light or dark styles in the appearance builder, save custom styles and preview inline or floating widgets. Compact inputs include a send icon.
+- Existing shortcode keys keep working. New snippets use readable aliases.
+- Settings now include a cache reminder after saving and optional data removal on uninstall. Deactivation preserves settings.
 
 - Reuse shared text and site fields in questions. Choose separate templates for each service. Saved Alice AI templates are preserved. Missing values hide only affected questions for the relevant service.
 - Override widget display on individual posts and pages. Find the Edit action directly in the widget list and see which widget uses each content type.
@@ -13,6 +18,11 @@
 - New installations start with display off. Existing saved configurations retain their visibility and questions.
 
 ### Русский
+
+- Посетитель может выбрать готовый вопрос или написать свой. Оба режима можно включить одновременно. В шаблоне запроса место для текста посетителя задаёт `[question]`.
+- В конструкторе оформления доступны светлые и тёмные стили, сохранение своего оформления и предпросмотр обычных и плавающих виджетов. В компактном поле появилась кнопка со значком отправки.
+- В новых шорткодах используются короткие имена виджетов. Старые шорткоды продолжают работать.
+- После сохранения появляется подсказка о кеше. При удалении плагина можно очистить его данные. Деактивация сохраняет настройки.
 
 - Добавлены общие вставки и отдельные шаблоны для каждого ИИ-сервиса. Сохранённые шаблоны Алисы AI продолжают работать. Можно передать вручную заполненный отрывок вместо ссылки. При нехватке данных скрывается только соответствующий вопрос для конкретного сервиса.
 - Показ виджета можно настроить для отдельного материала. В списке виджетов появилась ссылка «Редактировать», а у типов материалов указано, какой виджет выводится автоматически.
