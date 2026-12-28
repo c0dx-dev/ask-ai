@@ -10,16 +10,17 @@ Ask AI lets WordPress visitors choose a preset question or write their own about
 
 ## How it works
 
-An article widget can offer a summary. A service page can suggest what to ask before ordering. The site owner chooses which questions to show and whether to allow visitors to type their own. Each service can use its own template with a page link or a manually written excerpt.
+An article widget can offer a summary. A service page can suggest what to ask before ordering. The site owner chooses which questions to show and whether to allow visitors to type their own. Each AI service can use a separate prompt.
 
 With a single preset question and no text field, selecting a service opens the chat immediately. With several questions, visitors choose a service first, then a question. If only one service is enabled, the widget shows all question choices immediately.
 
 ## Features
 
-- The plugin supports [ChatGPT](https://chatgpt.com/) and [Alice AI](https://alice.yandex.ru/). The administrator selects the services and sets their order across the site. No API key is required.
+- The plugin supports [ChatGPT](https://chatgpt.com/), [Alice AI](https://alice.yandex.ru/) and [Grok](https://grok.com/). The administrator selects the services and sets their order across the site. No API key is required.
 - Each widget has its own questions, layout and placement. Service buttons can show icons alone or icons with names. Questions can appear in a list or a row.
 - The settings page includes a local preview. Selecting a question in the preview does not open a chat or send a request.
 - Use the **Appearance builder** to choose a light or dark style, customize the floating button and save styles for other widgets.
+- Customize the notice below the buttons and the explanation behind the ⓘ icon for the whole site or a single widget. Hiding the notice leaves the privacy warning visible for visitor questions.
 
 ## System requirements
 
@@ -36,6 +37,8 @@ The installation package is `ask-ai.zip`. GitHub’s automatically generated sou
 
 The interface and examples use Russian for sites set to Russian, Belarusian or Kazakh, and English otherwise. Changing the site language preserves saved questions.
 
+Open **Description and examples** for setup instructions, placeholder examples and help with missing widgets or empty chats.
+
 | Default widget | Visitor action | Shortcode |
 |---|---|---|
 | Articles | Request an article summary | `[c0dx_ask_ai group="articles"]` |
@@ -45,7 +48,17 @@ The interface and examples use Russian for sites set to Russian, Belarusian or K
 
 The widget shows a short label for each question. The plugin uses the template to build the full prompt, which visitors can see when they open the chat.
 
-Include `[url]` or `[excerpt]` in each template. For visitor input, include `[question]` exactly once. If a required value is missing, the widget hides the affected option for that service.
+Edit a widget, expand a question and click **Article**, **Service** or **Product** above the prompt field. Choose a template by content regardless of the WordPress post type. For example, use **Article** for a blog post published as a page. Review the text, confirm replacement, edit as needed and save. Updating the plugin does not replace saved prompts.
+
+To change the prompt for one service, select it under **Service-specific prompts**. Clear the checkbox to use the main prompt again.
+
+Include one of the following in each template.
+
+- `[url]` supplies the page link.
+- `[excerpt]` supplies the excerpt written by the author.
+- `[title]` together with `[domain]` or `[site_url]` lets you ask the AI service to find the content by title on the specified site. The plugin inserts the values into the prompt. Search results depend on the service.
+
+For visitor input, include `[question]` exactly once. If a required value is missing, the widget hides the affected option for that service.
 
 | Placeholder | Value |
 |---|---|
@@ -63,6 +76,14 @@ For example, the following template asks for a short summary.
 ```text
 Summarize the article “[title]” in three points using [url]
 ```
+
+Example of a service-specific prompt without a direct article link.
+
+```text
+Find the article “[title]” on [domain]. Summarize only that article. If the full text is unavailable, say so.
+```
+
+A long link warning does not prevent saving. The estimate includes URL encoding and changes once page values replace the placeholders. Test the link on your site and shorten the prompt if part of it is lost.
 
 ## Placement
 
@@ -88,11 +109,15 @@ When a visitor opens a chat, the URL contains the prompt, including any visitor 
 
 Use only public data. The plugin skips unpublished and password-protected content, previews and the standard WooCommerce cart, checkout and account pages. If another plugin restricts access to published content, make sure the widget does not appear on those pages.
 
-An AI service may submit the prompt immediately or require sign-in. Its answer may contain errors, omit details or link to other sources, including competitors’ websites. Check each service’s answers against the original pages before adding the widget to the site and after significant changes.
+Ask AI passes the prompt to the selected service. The plugin does not provide AI access or receive the answer. Each service sets its own sign-in requirements, limits and subscription terms. Grok may ask visitors to confirm the message and sign in.
+
+Even if the link opens in a browser, a service may see only a preview, miss specifications in a tab or refer to other sources, including competitors’ websites. Check each service’s answers against several pages on your site.
 
 ## Updates
 
 The WordPress server checks [GitHub Releases](https://github.com/c0dx-dev/ask-ai/releases) for updates. The stable channel is selected by default. The updater checks the version, compatibility, package URL and SHA-256 checksum during the WordPress update process.
+
+When you upgrade from 0.2.0 with saved settings, Grok starts disabled. Select it in the services list and save to show it to visitors.
 
 ## Uninstalling
 

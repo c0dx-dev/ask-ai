@@ -126,7 +126,7 @@ add_filter( 'gettext_ask-ai', static function ( $translation, $source ) {
         'Check for updates' => 'Проверить обновления',
         'You are not allowed to update plugins.' => 'У вас нет прав на обновление плагинов.',
         'Update' => 'Обновить',
-        'Lets visitors send preset questions about the current page to an AI service of their choice.' => 'Позволяет посетителям сайта отправлять готовые вопросы о текущей странице в выбранный ИИ-сервис.',
+        'Lets visitors choose a preset question or ask their own about the current page in an AI service of their choice.' => 'Посетители могут выбрать готовый вопрос о странице или задать свой в выбранном ИИ-сервисе.',
     ];
     return $strings[ $source ] ?? $source;
 }, 10, 2 );

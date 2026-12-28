@@ -2,6 +2,24 @@
 
 [Releases](https://github.com/c0dx-dev/ask-ai/releases)
 
+## 0.3.0
+
+### English
+
+- Added Grok alongside ChatGPT and Alice AI. When upgrading from 0.2.0 with saved settings, enable Grok manually. It may ask visitors to confirm the message and sign in.
+- Added editable Article, Service and Product templates. Preview each one before replacing a prompt. Saved questions stay unchanged on update.
+- Prompts can now use `[title]` with `[domain]` or `[site_url]` instead of a direct page link or excerpt. The plugin inserts the values so the visitor can ask the AI service to locate the page.
+- Added an editable notice about external services and sign-in, with details available on hover, tap or keyboard focus. Set the text site-wide or per widget.
+- Expanded the built-in guide in English and Russian. Long link warnings now identify the affected services and estimated URL lengths without blocking saves.
+
+### Русский
+
+- К ChatGPT и Алисе AI добавлен Grok. При обновлении с 0.2.0 на сайте с сохранёнными настройками его нужно включить вручную. Grok может попросить подтвердить отправку и войти в аккаунт.
+- Добавлены редактируемые шаблоны «Статья», «Услуга» и «Товар». Перед заменой запроса можно посмотреть текст. При обновлении сохранённые вопросы остаются без изменений.
+- Вместо прямой ссылки или отрывка можно указать `[title]` вместе с `[domain]` или `[site_url]`. Плагин подставит эти данные в запрос, чтобы посетитель мог попросить ИИ найти материал.
+- В конструкторе можно изменить подпись о переходе во внешний сервис и возможной авторизации для всего сайта или отдельного виджета. Подробности открываются при наведении, касании или переходе к значку с клавиатуры.
+- Расширена встроенная справка на русском и английском языках. Предупреждение о длинной ссылке теперь показывает сервис и расчётную длину адреса. Оно не мешает сохранить настройки.
+
 ## 0.2.0
 
 ### English

@@ -252,6 +252,18 @@ $mock_http = static function ( $pre, $args, $url ) use ( &$response, &$release )
     return new WP_Error( 'unexpected_request' );
 };
 add_filter( 'pre_http_request', $mock_http, 10, 3 );
+// A stable release must supersede its betas, but never offer itself again.
+$stable = $release;
+$stable['tag_name'] = 'v0.3.0';
+$stable['assets'][0]['browser_download_url'] = 'https://github.com/c0dx-dev/ask-ai/releases/download/v0.3.0/ask-ai.zip';
+$response = [ 'response' => [ 'code' => 200 ], 'body' => wp_json_encode( $stable ) ];
+delete_site_transient( $cache_key );
+foreach ( [ '0.2.0', '0.3.0-beta.1', '0.3.0-beta.2', '0.3.0-beta.3', '0.3.0-beta.4', '0.3.0-beta.5', '0.3.0' ] as $installed ) {
+    $from = array_merge( $plugin_data, [ 'Version' => $installed ] );
+    $candidate = apply_filters( 'update_plugins_github.com', false, $from, $plugin_file, [] );
+    ask_ai_assert( '0.3.0' === $installed ? false === $candidate : '0.3.0' === ( $candidate['version'] ?? '' ),
+        'stable update offer for ' . $installed );
+}
 foreach ( [
     'not_found' => [ 'response' => [ 'code' => 404 ] ],
     'error' => new WP_Error( 'offline' ),
