@@ -74,11 +74,12 @@
 .c0dx-ask-ai-outline{--c0dx-ask-ai-fill:transparent;--c0dx-ask-ai-edge:var(--c0dx-ask-ai-line)}
 .c0dx-ask-ai-ghost{--c0dx-ask-ai-fill:transparent}
 .c0dx-ask-ai-solid{--c0dx-ask-ai-fill:var(--c0dx-ask-ai-ink);--c0dx-ask-ai-tone:var(--c0dx-ask-ai-paper)}
-.c0dx-ask-ai-brand :is(.c0dx-ask-ai-chatgpt,.c0dx-ask-ai-alice){
+.c0dx-ask-ai-brand :is(.c0dx-ask-ai-chatgpt,.c0dx-ask-ai-alice,.c0dx-ask-ai-grok){
     --c0dx-ask-ai-tint:#00916d;
     --c0dx-ask-ai-fill:color-mix(in srgb,var(--c0dx-ask-ai-tint) 13%,var(--c0dx-ask-ai-paper));
     --c0dx-ask-ai-edge:color-mix(in srgb,var(--c0dx-ask-ai-tint) 27%,var(--c0dx-ask-ai-paper));
 }
+.c0dx-ask-ai-brand .c0dx-ask-ai-grok{--c0dx-ask-ai-tint:var(--c0dx-ask-ai-ink)}
 .c0dx-ask-ai-brand .c0dx-ask-ai-alice{--c0dx-ask-ai-tint:#8741f3}
 .c0dx-ask-ai :is(button,input,textarea,.c0dx-ask-ai-row>span){
     display:inline-flex;align-items:center;justify-content:center;gap:6px;

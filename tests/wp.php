@@ -96,11 +96,13 @@ $targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), tr
 ask_ai_assert( 'Read Manual [title]' === $targets['alice'] && str_contains( $targets['chatgpt'], get_permalink( $id ) ), 'service-specific public text' );
 $prompts[0][0]['questions'][0][2]['alice']['enabled'] = false;
 $prompts[0][0]['questions'][0][2]['chatgpt'] = [ 'enabled' => true, 'text' => 'GPT [excerpt]' ];
+$prompts[0][0]['questions'][0][2]['grok'] = [ 'enabled' => true, 'text' => 'Grok [url]' ];
 $prompts[1] = array_reverse( $prompts[1] );
 update_option( 'c0dx_ask_ai_widgets', c0dx_ask_ai_storage( $prompts ) );
 ask_ai_assert( c0dx_ask_ai_settings() === $prompts, 'preserve inactive template and provider order' );
 preg_match( '/data-c0dx-ask-ai="([^"]+)"/', c0dx_ask_ai_render(), $attrs );
 $targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true )[2][0][1];
+ask_ai_assert( 'Grok ' . get_permalink( $id ) === $targets['grok'], 'Grok override' );
 ask_ai_assert( 'GPT Manual [title]' === $targets['chatgpt'] && str_contains( $targets['alice'], get_permalink( $id ) ), 'ChatGPT override and Alice fallback' );
 get_queried_object()->post_excerpt = '';
 update_option( 'c0dx_ask_ai_widgets', $clean );
@@ -120,8 +122,8 @@ ask_ai_assert( 'Ask' === $clean_custom[0][0]['input']['placeholder'], 'plain pla
 update_option( 'c0dx_ask_ai_widgets', c0dx_ask_ai_storage( $clean_custom ) );
 preg_match( '/data-c0dx-ask-ai="([^"]+)"/', c0dx_ask_ai_render(), $attrs );
 $view = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true );
-ask_ai_assert( [ 'chatgpt' ] === $view[0] && [] === $view[2] && 'soft' === $view[5]['style'] && 4 === $view[5]['radius'] &&
-    isset( $view[6]['parts']['chatgpt'], $view[6]['backup']['chatgpt'] ), 'own-only context and appearance' );
+ask_ai_assert( [ 'chatgpt', 'grok' ] === $view[0] && [] === $view[2] && 'soft' === $view[5]['style'] && 4 === $view[5]['radius'] &&
+    isset( $view[6]['parts']['grok'], $view[6]['parts']['chatgpt'], $view[6]['backup']['chatgpt'] ), 'own-only context and appearance' );
 $custom[0][0]['input']['limit'] = 99999;
 ask_ai_assert( null === c0dx_ask_ai_validate( $custom ), 'validate limit on server' );
 update_option( 'c0dx_ask_ai_widgets', $clean );
@@ -307,8 +309,8 @@ update_option( 'c0dx_ask_ai_widgets', $legacy, false );
 foreach ( [ 'kk', 'en_US' ] as $site_locale ) {
     $current = c0dx_ask_ai_settings();
     ask_ai_assert( $legacy[0] === $current[0] && $legacy === get_option( 'c0dx_ask_ai_widgets' )
-        && [ [ 'alice', true ], [ 'chatgpt', false ] ] === $current[1]
-        && $legacy === c0dx_ask_ai_storage( $current )
+        && [ [ 'alice', true ], [ 'chatgpt', false ], [ 'grok', false ] ] === $current[1]
+        && array_merge( $legacy[1], [ [ 'Grok', false ] ] ) === c0dx_ask_ai_storage( $current )[1]
         && $current === c0dx_ask_ai_validate( $current ), 'preserve saved data ' . $site_locale );
 }
 delete_option( 'c0dx_ask_ai_widgets' );

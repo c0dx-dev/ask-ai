@@ -65,7 +65,8 @@
     function services() {
         get('services').innerHTML = providers.map(([id,on], i) => `<tr data-i="${i}">
             <td><label><input type="checkbox"${checked(on)}> ${root.c0dxAskAiIcon(id)} <strong>${label(id)}</strong></label></td>
-            <td>${id === 'alice' ? t('Alice may ask you to paste the page text.','Откроется чат Алисы. Она может попросить вставить текст страницы.') : t('ChatGPT opens with the prepared question.','Откроется ChatGPT с подготовленным вопросом.')}</td>
+            <td>${id === 'grok' ? t('Grok shows the question and asks you to confirm sending it.','Grok покажет вопрос и попросит подтвердить отправку.') :
+                id === 'alice' ? t('Alice may ask you to paste the page text.','Откроется чат Алисы. Она может попросить вставить текст страницы.') : t('ChatGPT opens with the prepared question.','Откроется ChatGPT с подготовленным вопросом.')}</td>
             <td>${arrows(i,providers.length,label(id))}</td></tr>`).join('');
     }
     get('services').onclick = e => {
@@ -307,11 +308,59 @@
         }
         return true;
     }
+    // Store the editable text, so future preset changes cannot overwrite saved prompts.
+    const presets = [
+        [t('Short summary','Краткий пересказ'),
+            t('Summarize the main idea and up to three key points in your own words.',
+              'Сформулируй главную мысль и выдели до трёх ключевых тезисов своими словами.')],
+        [t('Excerpt without a link','По отрывку без ссылки'),
+            t('Briefly explain the main idea of this excerpt.','Кратко объясни основную мысль этого отрывка.')],
+        [t('Terms and specifications','Условия и характеристики'),
+            t('List the stated specifications, prices and terms. Keep the original values and units.',
+              'Перечисли указанные характеристики, цены и условия. Сохрани точные значения и единицы измерения.')]
+    ];
+    function presetText(i, visitor) {
+        const task = visitor ? '[question]' : presets[i][1];
+        if (i===1) return task+'\n'+t(
+            'Use only the excerpt below. If it lacks information, say what is missing.\n\n[excerpt]',
+            'Используй только отрывок ниже. Если данных недостаточно, укажи, чего не хватает.\n\n[excerpt]');
+        const source = t('Use only this page: [url]','Используй только эту страницу: [url]');
+        const scope = i===2 ? t(
+            'Check the tables and specification tabs if accessible. Mention any sections you could not read. Distinguish missing information from inaccessible content.',
+            'Проверь доступные таблицы и вкладки с характеристиками. Укажи, какие разделы не удалось прочитать. Не делай вывод об отсутствии данных на всей странице, если видишь только её часть.') :
+            t('If you cannot read the page, say so. Do not guess from its title or address.',
+              'Если страницу не удалось прочитать, скажи об этом. Не делай выводов по заголовку или адресу.');
+        return [task,source,scope].join('\n');
+    }
+    function presetName(i,visitor) {
+        return visitor && i===0 ? t('Based on the page','По странице') : presets[i][0];
+    }
+    function presetPicker(visitor=false) {
+        return '<select data-preset aria-label="'+t('Choose a prompt template','Выбрать готовый шаблон')+'"><option value="">'+
+            t('Templates…','Шаблоны…')+'</option>'+presets.map((_,i)=>'<option value="'+i+'">'+presetName(i,visitor)+'</option>').join('')+'</select>';
+    }
+    root.addEventListener('change',e=>{
+        const el=e.target;
+        if(!el.matches('[data-preset]') || !el.value)return;
+        const field=el.closest('[data-prompt]').querySelector('textarea');
+        const i=Number(el.value);
+        el.value='';
+        const visitor=field.hasAttribute('data-template');
+        const text=presetText(i,visitor);
+        const note=i===1 ? t('Requires a manual excerpt. Without one, this option is hidden.',
+            'Нужен заполненный вручную отрывок. Без него этот вариант вопроса скроется.') : '';
+        dialog(presetName(i,visitor),[text,note].filter(Boolean).join('\n\n'),
+            t('Replace prompt','Заменить текст запроса'),()=>{
+                field.value=text;
+                field.dispatchEvent(new Event('input',{bubbles:true}));
+                field.focus();
+            });
+    });
     function promptField(value, variant) {
         return `<div data-prompt="${variant}">
             <label>${variant ? t('Prompt for ','Шаблон запроса · ')+label(variant) : t('Prompt template','Шаблон запроса')}
             <textarea rows="${variant ? 2 : 3}" data-field="${variant||1}">${esc(value)}</textarea></label>
-            <div class="c0dx-ask-ai-line">${picker()}
+            <div class="c0dx-ask-ai-line">${presetPicker()}${picker()}
                 ${['url','title','excerpt'].map(k=>`<button class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}
             </div></div>`;
     }
@@ -360,7 +409,7 @@
         const title=id==='default'?t('Main template','Общий шаблон'):t('Prompt for ','Шаблон запроса · ')+label(id);
         return `<div data-prompt="visitor-${id}"><label>${title}
             <textarea rows="3" data-template="${id}">${esc(v?.text||'')}</textarea></label>
-            <div class="c0dx-ask-ai-line">${picker()}
+            <div class="c0dx-ask-ai-line">${presetPicker(true)}${picker()}
             ${['question','url','title','excerpt'].map(k=>`<button type="button" class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}</div></div>`;
     }
     function inputFields(w){
@@ -696,7 +745,7 @@
 
     editor.oninput = e => {
         const b = e.target, d = b.closest('details'), w = current;
-        if (b.matches('[data-picker]')) return;
+        if (b.matches('[data-picker],[data-preset]')) return;
         if(b.dataset.free||b.dataset.template||b.dataset.custom){
             const f=w.input??=defaultInput(),k=b.dataset.free;
             if(k){

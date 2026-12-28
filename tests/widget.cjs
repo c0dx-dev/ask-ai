@@ -78,9 +78,9 @@ assert.equal(composed,'Before '+literal+' after');
 assert.equal(compose(['',''],'   ',100),null);
 assert.equal(compose(['',''],'abcd',3),null);
 assert.equal(compose(['',''],'a\0b',10),null);
-for(const id of names){
+for(const id of [...names,'grok']){
     const target=new URL(destination(id,composed));
-    assert.equal(target.origin,id==='alice'?'https://alice.yandex.ru':'https://chatgpt.com');
+    assert.equal(target.origin,id==='alice'?'https://alice.yandex.ru':id==='grok'?'https://grok.com':'https://chatgpt.com');
     assert.equal([...target.searchParams].length,1);
     assert.equal(target.hash,'');
     assert.equal(id==='alice'?JSON.parse(target.searchParams.get('alice_deeplink')).text:target.searchParams.get('q'),composed);
@@ -107,8 +107,8 @@ for(const corner of [0,1,2,3]){
     assert.equal(body.hidden,true);
 }
 
-// Both providers must receive only the composed text, with no access to the opener.
-for (const id of names) {
+// All providers must receive only the composed text, with no access to the opener.
+for (const id of [...names,'grok']) {
     const panel = new Element();
     const calls = [];
     global.window = {open: (...args) => calls.push(args)};

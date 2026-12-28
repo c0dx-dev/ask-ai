@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Keep the original option format readable by installations rolling back the plugin.
-const C0DX_ASK_AI_PROVIDER_KEYS = [ 'chatgpt' => 'ChatGPT', 'alice' => 'Алиса AI' ];
+const C0DX_ASK_AI_PROVIDER_KEYS = [ 'chatgpt' => 'ChatGPT', 'alice' => 'Алиса AI', 'grok' => 'Grok' ];
 
 function c0dx_ask_ai_storage( array $settings ): array {
     foreach ( $settings[1] as $i => $provider ) {
@@ -67,6 +67,10 @@ function c0dx_ask_ai_settings(): array {
         foreach ( $saved[1] as $i => $provider ) {
             $saved[1][ $i ][0] = $legacy[ $provider[0] ] ?? $provider[0];
         }
+        // Never enable new providers on existing sites without consent.
+        foreach ( array_diff( array_keys( C0DX_ASK_AI_PROVIDER_KEYS ), array_column( $saved[1], 0 ) ) as $id ) {
+            $saved[1][] = [ $id, false ];
+        }
         // Existing installations keep their previous visibility. New installs opt in.
         $saved[2] ??= true;
         $saved[3] ??= [];
@@ -118,7 +122,7 @@ function c0dx_ask_ai_defaults(): array {
                 ],
             ],
         ],
-        [ [ 'chatgpt', true ], [ 'alice', true ] ],
+        [ [ 'chatgpt', true ], [ 'alice', true ], [ 'grok', true ] ],
         false,
         [],
     ];
@@ -136,7 +140,7 @@ function c0dx_ask_ai_types(): array {
 
 function c0dx_ask_ai_validate( $data ): ?array {
     if ( ! is_array( $data ) || ! is_array( $data[0] ?? null ) || ! is_bool( $data[2] ?? null ) ||
-        ! is_array( $data[1] ?? null ) || count( $data[1] ) !== 2 ) {
+        ! is_array( $data[1] ?? null ) || count( $data[1] ) !== count( C0DX_ASK_AI_PROVIDER_KEYS ) ) {
         return null;
     }
     $inserts = c0dx_ask_ai_inserts( $data[3] ?? [] );

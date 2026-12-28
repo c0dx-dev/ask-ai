@@ -5,16 +5,16 @@
     check(document.querySelector('.c0dx-ask-ai-admin').lang === (ru ? 'ru' : 'en'), 'site language');
     check(get('items').textContent.includes(ru ? 'Шаблон запроса' : 'Prompt template'), 'editor');
     const screen = get('screen');
-    check(!get('enabled').checked && screen.querySelectorAll('button').length === 2, 'preview while disabled');
+    check(!get('enabled').checked && screen.querySelectorAll('button').length === 3, 'preview while disabled');
     const rows = () => get('catalog').querySelectorAll('tbody tr');
     const edit = rows()[1].querySelector('td > div > [data-edit]');
     check(edit.textContent === (ru ? 'Редактировать' : 'Edit'), 'explicit edit action');
     edit.click();
     screen.querySelector('button').click();
-    check(screen.querySelectorAll('button').length === 4, 'service questions');
+    check(screen.querySelectorAll('button').length === 5, 'service questions');
     screen.querySelector('button:last-child[aria-expanded]').click();
     screen.querySelector('.c0dx-ask-ai-row + div button').click();
-    check(get('result').textContent.includes(ru ? 'Алиса AI' : 'Alice AI'), 'preview target');
+    check(get('result').textContent.includes('Grok'), 'preview target');
     get('enabled').click();
     check(get('message').dataset.state === 'warning', 'unsaved warning');
     document.querySelector('[data-option="auto"][value="1"]').click();
@@ -95,6 +95,18 @@
     rows()[2].querySelector('[data-edit]').click();
     const prompt = get('items').querySelector('[data-field="1"]');
     const original = prompt.value;
+    const choose = (field,index) => {
+        const picker = field.closest('[data-prompt]').querySelector('[data-preset]');
+        picker.value = String(index);
+        picker.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    choose(prompt,0);
+    get('close').click();
+    check(prompt.value===original,'cancel preset');
+    choose(prompt,2);
+    get('confirm').click();
+    check(prompt.value.includes('[url]') && prompt.value.includes(ru?'таблицы':'tables'),'specifications preset');
+    set(prompt,original);
     const hint = get('items').querySelector('[data-length]');
     set(prompt,'Тест '.repeat(100)+'[url]');
     check(hint.textContent.includes(ru ? 'Длинная ссылка' : 'Long link') && !get('save').disabled,
@@ -107,6 +119,10 @@
     variant.click();
     const customText=document.querySelector('[data-template="alice"]');
     check(customText.value.includes('[question]') && !customText.closest('[data-variant]').hidden,'visitor variant initialized');
+    choose(customText,1);
+    get('confirm').click();
+    check(customText.value.split('[question]').length===2 && customText.value.includes('[excerpt]') &&
+        !customText.value.includes('[url]'),'visitor excerpt preset');
     set(customText,'[question] [excerpt]');
     variant.click();variant.click();
     check(customText.value==='[question] [excerpt]','visitor variant retained');
