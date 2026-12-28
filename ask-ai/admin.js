@@ -86,6 +86,8 @@
             section(t('Placeholders and reusable text','Переменные и фрагменты'),
                 t('Include [url] for the current page address or [excerpt] for the manually written excerpt. If the excerpt is empty, the option that needs it is hidden. The plugin does not extract the article body.',
                   'Укажите [url] для адреса материала или [excerpt] для отрывка, заполненного вручную. Если отрывка нет, вариант с ним скроется. Полный текст статьи плагин не извлекает.'),
+                t('To search by title, pair [title] with [domain] or [site_url]. Example: Find “[title]” on [domain]. Summarize only that article. If unavailable, say so.',
+                  'Для поиска по заголовку используйте [title] вместе с [domain] или [site_url]. Пример — «Найди на сайте [domain] статью „[title]“. Кратко перескажи только её. Если полный текст недоступен, сообщи об этом».'),
                 t('[title] is the page title. [site_name], [site_url] and [domain] insert the site name, home address and domain.',
                   '[title] — заголовок материала. [site_name] — название сайта, [site_url] — адрес главной страницы, [domain] — домен.'),
                 t('Save a reusable instruction with the key rules, then use it like this: Summarize “[title]” at [url]. [rules] The key is fixed after saving. Editing its value updates all prompts that use it.',
@@ -263,6 +265,10 @@
         }
         return result;
     };
+    const hasSource = text => /\[(url|excerpt)\]/.test(text) ||
+        (text.includes('[title]') && /\[(site_url|domain)\]/.test(text));
+    const sourceHint = t('Include [url], [excerpt], or [title] with [domain] or [site_url].',
+        'Добавьте [url], [excerpt] или сочетание [title] с [domain] либо [site_url].');
     function usage(key) {
         if (!key) return [];
         const token = `[${key}]`, links = [];
@@ -440,7 +446,7 @@
             `<details data-q="${i}"${index===i?' open':''}><summary>${i+1}. ${esc(name)}</summary><div>
                 <label>${t('Question label','Название вопроса')}<input type="text" value="${esc(name)}"></label>
                 ${promptField(query,0)}
-                <p class="description">${t('Include [url] or [excerpt]. Only a manually written excerpt is used. If a required value is missing, the question is hidden for that service.','Добавьте [url] или [excerpt]. Берётся только заполненное поле «Отрывок». Если нужных данных нет, вопрос для этого сервиса скроется.')}</p>
+                <p class="description">${sourceHint} ${t('Only a manually written excerpt is used. If a required value is missing, the question is hidden for that service.','Берётся только заполненное поле «Отрывок». Если нужных данных нет, вопрос для этого сервиса скроется.')}</p>
                 ${providerFields(variants)}
                 <small data-length></small>
                 <div class="c0dx-ask-ai-line">${arrows(i,w.questions.length,t('question ','вопрос ')+(i+1))}
@@ -476,7 +482,7 @@
         <div class="c0dx-ask-ai-line">${option('multi',t('Multiline','Несколько строк'))}${option('required',t('Required','Обязательное поле'))}</div>
         <label ${f.required?'hidden':''}>${t('If empty, use','При пустом поле использовать')}
         <select data-free="fallback"><option value="-1">${t('Choose a question','Выберите вопрос')}</option>${w.questions.map(([name],i)=>'<option value="'+i+'" '+(f.fallback===i?'selected':'')+'>'+esc(name)+'</option>').join('')}</select></label>
-        <p class="description">${t('The exact text the visitor types replaces [question]. For example, “How much does delivery cost?” becomes part of the prompt. Insert [question] once and add the page link [url] or its summary [excerpt].','Вместо [question] в запрос попадёт текст посетителя, например «Сколько стоит доставка?». Вставьте [question] один раз и добавьте ссылку на страницу [url] или её краткое описание [excerpt].')}</p>
+        <p class="description">${t('The exact text the visitor types replaces [question]. For example, “How much does delivery cost?” becomes part of the prompt. Insert [question] once.','Вместо [question] в запрос попадёт текст посетителя, например «Сколько стоит доставка?». Вставьте [question] один раз.')} ${sourceHint}</p>
         ${visitorTemplate('default',f.templates.default)}
         <fieldset class="c0dx-ask-ai-variants"><legend>${t('Service-specific prompts','Отдельные запросы для ИИ')}</legend>
         <p class="description">${t('Unchecked services use the main prompt. Unchecking keeps the separate text for later.','Без галочки сервис использует общий шаблон. Если снять галочку, отдельный текст сохранится на будущее.')}</p>
@@ -511,9 +517,9 @@
         for(const [id,v] of Object.entries(f.templates)){
             try{
                 const parts=v.text.split('[question]');
-                if(parts.length===2 && parts.map(s=>expand(s)).some(s=>/\[(url|excerpt)\]/.test(s)))continue;
+                if(parts.length===2 && hasSource(parts.map(s=>expand(s)).join(' ')))continue;
             }catch{}
-            return invalid(w,'[data-template="'+id+'"]',t('Check [question], the page source and inserts.','Проверьте [question], источник данных страницы и ключи вставок.'));
+            return invalid(w,'[data-template="'+id+'"]',t('Use [question] once and check the inserts.','Используйте [question] один раз и проверьте вставки.')+' '+sourceHint);
         }
         return true;
     }
@@ -951,14 +957,18 @@
         syncLibrary();
         if (current) for (const [i,q] of current.questions.entries()) {
             const hint = get('items').children[i].querySelector('[data-length]');
-            let long = false;
+            const lengths = [];
             for (const id of selected()) {
                 try {
                     const sample = expand(q[2]?.[id]?.enabled ? q[2][id].text : q[1]);
-                    if (root.c0dxAskAiDestination(id,sample).length > 2000) long = true;
+                    const length = root.c0dxAskAiDestination(id,sample).length;
+                    if (length > 2000) lengths.push(label(id)+' — '+length);
                 } catch { /* Validation focuses the invalid field on save. */ }
             }
-            hint.textContent = long ? t('Long link even before page values. Check the target service.','Длинная ссылка ещё до подстановки данных страницы. Проверьте переход в выбранный сервис.') : '';
+            hint.textContent = lengths.length ? t(
+                'Estimated URL length with placeholders (characters): ',
+                'Длина ссылки с учётом кодирования до замены вставок (символов): '
+            ) + lengths.join(', ') + t('. You can save. Test the link on the site.', '. Сохранить можно. Проверьте переход на сайте.') : '';
         }
         get('enabled').checked = enabled;
         get('state').textContent = enabled ? t('Display enabled','Показ включён') : t('Display disabled','Показ отключён');
@@ -1010,8 +1020,8 @@
                 for (const [id,value] of fields) {
                     const target = field + '[data-field="'+id+'"]';
                     try {
-                        if (!/\[(url|excerpt)\]/.test(expand(value)))
-                            return invalid(w,target,t('Include [url] or [excerpt]','Добавьте [url] или [excerpt]'));
+                        if (!hasSource(expand(value)))
+                            return invalid(w,target,sourceHint);
                     } catch { return invalid(w,target,t('Check the insert keys','Проверьте ключи вставок')); }
                 }
             }

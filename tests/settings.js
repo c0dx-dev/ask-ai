@@ -131,10 +131,13 @@
     set(prompt,original);
     const hint = get('items').querySelector('[data-length]');
     set(prompt,'Тест '.repeat(100)+'[url]');
-    check(hint.textContent.includes(ru ? 'Длинная ссылка' : 'Long link') && !get('save').disabled,
+    check(hint.textContent.includes(ru ? 'Сохранить можно' : 'You can save') && !get('save').disabled,
         'long encoded preset shows a non-blocking warning');
     set(prompt,original);
     check(!hint.textContent,'clear warning for a short preset');
+    const searchText = 'Find [title] on [site_url] ' + 'Тест '.repeat(100);
+    set(alicePrompt,searchText);
+    check(hint.textContent.includes(ru?'Алиса AI':'Alice AI') && !hint.textContent.includes('Grok'),'long URL identifies affected provider');
     const mode = document.querySelector('[data-free="mode"]');
     set(mode,'both');
     const variant=document.querySelector('[data-custom="alice"]');
@@ -151,6 +154,8 @@
     variant.click();
     document.querySelector('[data-remove-template="alice"]').click();
     check(!customText.value,'visitor variant removed');
+    variant.click();
+    set(customText,'[domain] [question] [title]');
     screen.querySelector('button').click();
     screen.querySelector('.c0dx-ask-ai-row button').click();
     const question=screen.querySelector('input');
@@ -181,6 +186,7 @@
         return {ok:true,json:async()=>({success:true,data:payload})};
     };
     await get('save').onclick();
+    check(payload[0][2].questions[0][2].alice.text===searchText && payload[0][2].input.templates.alice.text==='[domain] [question] [title]','save both search variants');
     check(payload[0][2].input.mode==='both' && payload[4].common.style==='brand' &&
           !JSON.stringify(payload).includes('plain text'),'exclude visitor input from AJAX');
     action('scope3');

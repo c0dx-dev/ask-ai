@@ -59,9 +59,14 @@ function c0dx_ask_ai_inserts( $rows ): ?array {
     return $clean;
 }
 
+function c0dx_ask_ai_has_source( string $text ): bool {
+    return str_contains( $text, '[url]' ) || str_contains( $text, '[excerpt]' ) ||
+        ( str_contains( $text, '[title]' ) && ( str_contains( $text, '[domain]' ) || str_contains( $text, '[site_url]' ) ) );
+}
+
 function c0dx_ask_ai_prompt( string $text, array $library, ?array $context = null ): ?string {
     $expanded = c0dx_ask_ai_expand( $text, $library );
-    if ( null === $expanded || ( ! str_contains( $expanded, '[url]' ) && ! str_contains( $expanded, '[excerpt]' ) ) ) {
+    if ( null === $expanded || ! c0dx_ask_ai_has_source( $expanded ) ) {
         return null;
     }
     if ( null === $context ) {
@@ -83,13 +88,13 @@ function c0dx_ask_ai_parts( string $text, array $library, ?array $context = null
         return null;
     }
     $parts = explode( '[question]', $text );
-    $has_source = false;
+    $template = [];
     foreach ( $parts as $index => $part ) {
         $expanded = c0dx_ask_ai_expand( $part, $library );
         if ( null === $expanded ) {
             return null;
         }
-        $has_source = $has_source || str_contains( $expanded, '[url]' ) || str_contains( $expanded, '[excerpt]' );
+        $template[] = $expanded;
         if ( null !== $context ) {
             foreach ( C0DX_ASK_AI_SYSTEM as $key ) {
                 $token = '[' . $key . ']';
@@ -100,5 +105,5 @@ function c0dx_ask_ai_parts( string $text, array $library, ?array $context = null
             $parts[ $index ] = strtr( $expanded, $context );
         }
     }
-    return $has_source ? $parts : null;
+    return c0dx_ask_ai_has_source( implode( ' ', $template ) ) ? $parts : null;
 }

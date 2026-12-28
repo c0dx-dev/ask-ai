@@ -4,7 +4,7 @@
  * Plugin URI: https://github.com/c0dx-dev/ask-ai
  * Update URI: https://github.com/c0dx-dev/ask-ai
  * Description: Lets visitors send preset questions about the current page to an AI service of their choice.
- * Version: 0.3.0-beta.3
+ * Version: 0.3.0-beta.4
  * Requires at least: 6.8
  * Requires PHP: 8.0
  * Author: c0dx

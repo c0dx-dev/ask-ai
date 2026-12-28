@@ -7,6 +7,13 @@ function ask_ai_assert( $ok, $case ) {
 }
 $config = c0dx_ask_ai_settings();
 $clean = c0dx_ask_ai_validate( $config );
+$search_context = [ '[title]' => 'A & B', '[domain]' => 'example.org', '[site_url]' => 'https://example.org/' ];
+ask_ai_assert( 'Find A & B on https://example.org/' === c0dx_ask_ai_prompt( 'Find [title] on [site_url]', [], $search_context ), 'search by title and site URL' );
+ask_ai_assert( [ 'example.org ', ' A & B' ] === c0dx_ask_ai_parts( '[site] [question] [title]', [ 'site' => '[domain]' ], $search_context ), 'search split across visitor slot' );
+foreach ( [ '[domain]', '[site_url]', '[title]', '[title] [site_name]' ] as $partial ) {
+    ask_ai_assert( null === c0dx_ask_ai_prompt( $partial, [] ) && null === c0dx_ask_ai_parts( '[question]' . $partial, [] ), 'incomplete search ' . $partial );
+}
+ask_ai_assert( null === c0dx_ask_ai_prompt( '[domain] [title]', [], [ '[domain]' => 'example.org' ] ), 'missing title hides search' );
 ask_ai_assert( ! c0dx_ask_ai_design_valid( [ 'bg' => 'url(example)' ] ) &&
     ! c0dx_ask_ai_design_valid( [ 'font' => 'unknown' ] ) &&
     ! c0dx_ask_ai_design_valid( [ 'size' => -2 ] ) &&
@@ -94,6 +101,14 @@ $sample = c0dx_ask_ai_render();
 preg_match( '/data-c0dx-ask-ai="([^"]+)"/', $sample, $attrs );
 $targets = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true )[2][0][1];
 ask_ai_assert( 'Read Manual [title]' === $targets['alice'] && str_contains( $targets['chatgpt'], get_permalink( $id ) ), 'service-specific public text' );
+$search = $prompts;
+$search[0][0]['questions'][0][2]['alice']['text'] = 'Find [title] on [site_url]';
+ask_ai_assert( $search === c0dx_ask_ai_validate( $search ), 'accept search override' );
+update_option( 'c0dx_ask_ai_widgets', c0dx_ask_ai_storage( $search ) );
+preg_match( '/data-c0dx-ask-ai="([^"]+)"/', c0dx_ask_ai_render(), $attrs );
+$found = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true )[2][0][1];
+ask_ai_assert( 'Find ' . wp_strip_all_tags( get_queried_object()->post_title ) . ' on ' . home_url( '/' ) === ( $found['alice'] ?? '' )
+    && $found['chatgpt'] === $targets['chatgpt'], 'render Alice search without changing other targets' );
 $prompts[0][0]['questions'][0][2]['alice']['enabled'] = false;
 $prompts[0][0]['questions'][0][2]['chatgpt'] = [ 'enabled' => true, 'text' => 'GPT [excerpt]' ];
 $prompts[0][0]['questions'][0][2]['grok'] = [ 'enabled' => true, 'text' => 'Grok [url]' ];
