@@ -105,10 +105,19 @@
     const prompt = get('items').querySelector('[data-field="1"]');
     const original = prompt.value;
     const choose = (field,index) => {
-        const picker = field.closest('[data-prompt]').querySelector('[data-preset]');
-        picker.value = String(index);
-        picker.dispatchEvent(new Event('change',{bubbles:true}));
+        const buttons = field.closest('[data-prompt]').querySelectorAll('button[data-preset]');
+        const names = ru ? 'Статья,Услуга,Товар' : 'Article,Service,Product';
+        check([...buttons].map(b=>b.textContent).join(',')===names &&
+            (buttons[2].compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING),'visible presets above prompt');
+        buttons[index].click();
+        check(get('dialog').open && get('body').textContent.includes('[url]'),'preview before replacement');
     };
+    const alicePrompt = get('items').querySelector('[data-field="alice"]');
+    const savedAlice = alicePrompt.value;
+    choose(alicePrompt,1);
+    get('confirm').click();
+    check(alicePrompt.value.includes('[title]') && prompt.value===original,'separate service prompt only');
+    set(alicePrompt,savedAlice);
     choose(prompt,0);
     get('close').click();
     check(prompt.value===original,'cancel preset');

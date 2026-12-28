@@ -79,8 +79,8 @@
                 t('For manual placement, save the widget, then copy its shortcode into a Shortcode block or its PHP snippet into the theme template. Renaming the widget keeps the group key.',
                   'Для ручного размещения сохраните виджет. Скопируйте его шорткод в блок «Шорткод» или PHP-код в шаблон темы. При переименовании виджета ключ group сохранится.'));
             section(t('Questions and templates','Готовые вопросы и шаблоны'),
-                t('Visitors see the question label. The chat receives the prompt. For example, label a button “Key points” and choose Article under Templates. Review the text and confirm replacement. You can edit it before saving.',
-                  'Посетитель видит название вопроса, а в чат передаётся текст запроса. Например, назовите вопрос «Что здесь главное?» и выберите «Шаблоны…» → «Статья». Проверьте текст и подтвердите замену. До сохранения его можно отредактировать.'),
+                t('Visitors see the question label. The chat receives the prompt. For example, label a button “Key points” and click Article above the prompt field. Review the text and confirm replacement. You can edit it before saving.',
+                  'Посетитель видит название вопроса, а в чат передаётся текст запроса. Например, назовите вопрос «Что здесь главное?» и нажмите «Статья» над полем запроса. Проверьте текст и подтвердите замену. До сохранения его можно отредактировать.'),
                 t('Choose Article, Service or Product by content, regardless of WordPress type. Product also works without WooCommerce. To change one service only, enable its separate prompt. Uncheck it to use the main prompt again.',
                   'Выбирайте «Статья», «Услуга» или «Товар» по содержанию. Статья может быть страницей WordPress, а товар — частью каталога без WooCommerce. Для отдельного ИИ включите его шаблон. Снимите галочку, чтобы вернуться к общему тексту.'));
             section(t('Placeholders and reusable text','Переменные и фрагменты'),
@@ -101,8 +101,8 @@
             section(t('Troubleshooting','Если что-то не работает'),
                 t('No widget? Check both display switches, the page override, content type and selected services. If changes are missing, clear the site cache. If the theme skips automatic placement, try the shortcode.',
                   'Виджета нет? Проверьте общий показ, активность виджета, исключения страницы, тип материала и выбранные сервисы. Если видна старая версия, очистите кеш сайта. Если тема пропускает автоматическую вставку, попробуйте шорткод.'),
-                t('Empty chat? Check whether the full question arrived and try a shorter prompt. Grok may ask for confirmation. Even with the correct URL, a service may miss tabs or fail to read a page. Check its sources and compare the answer with the page.',
-                  'Чат пуст? Проверьте, дошёл ли вопрос целиком, и попробуйте сократить запрос. Grok может попросить подтвердить отправку. Даже получив верный адрес, ИИ может пропустить вкладки или не прочитать страницу. Сверьте источники и ответ с оригиналом.'));
+                t('Empty chat? Check whether the full question arrived and try a shorter prompt. Grok may ask for confirmation and sign-in. Even with the correct URL, a service may miss tabs or fail to read a page. Check its sources and compare the answer with the page.',
+                  'Чат пуст? Проверьте, дошёл ли вопрос целиком, и попробуйте сократить запрос. Grok может попросить подтвердить отправку и войти в аккаунт. Даже получив верный адрес, ИИ может пропустить вкладки или не прочитать страницу. Сверьте источники и ответ с оригиналом.'));
             section(t('Updates and removal','Обновление и удаление'),
                 t('Check for updates in settings and install via WordPress. Deactivation keeps settings. To erase site data, enable the deletion option and save before uninstalling.',
                   'Проверьте наличие обновлений в настройках и установите обновление через WordPress. При деактивации настройки сохраняются. Чтобы удалить данные плагина с этого сайта, включите очистку и сохраните настройки до удаления плагина.'));
@@ -122,7 +122,7 @@
     function services() {
         get('services').innerHTML = providers.map(([id,on], i) => `<tr data-i="${i}">
             <td><label><input type="checkbox"${checked(on)}> ${root.c0dxAskAiIcon(id)} <strong>${label(id)}</strong></label></td>
-            <td>${id === 'grok' ? t('Grok shows the question and asks you to confirm sending it.','Grok покажет вопрос и попросит подтвердить отправку.') :
+            <td>${id === 'grok' ? t('Grok asks for confirmation and may require sign-in.','Grok попросит подтвердить отправку. Может потребоваться вход в аккаунт.') :
                 id === 'alice' ? t('Alice may ask you to paste the page text.','Откроется чат Алисы. Она может попросить вставить текст страницы.') : t('ChatGPT opens with the prepared question.','Откроется ChatGPT с подготовленным вопросом.')}</td>
             <td>${arrows(i,providers.length,label(id))}</td></tr>`).join('');
     }
@@ -388,16 +388,16 @@
               'Используй только сведения с указанной страницы. Не додумывай отсутствующие данные. Если страница или отдельные разделы недоступны для чтения, сообщи об этом.')
         ].join('\n');
     }
-    function presetPicker() {
-        return '<select data-preset aria-label="'+t('Choose a prompt template','Выбрать готовый шаблон')+'"><option value="">'+
-            t('Templates…','Шаблоны…')+'</option>'+presets.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')+'</select>';
+    function presetButtons() {
+        const title = t('Ready-made prompts','Готовые шаблоны');
+        return `<div class="c0dx-ask-ai-presets" role="group" aria-label="${title}">
+            <strong>${title}</strong>
+            ${presets.map(([name],i)=>`<button type="button" class="button button-small" data-preset="${i}" aria-haspopup="dialog">${name}</button>`).join('')}
+        </div>`;
     }
-    root.addEventListener('change',e=>{
-        const el=e.target;
-        if(!el.matches('[data-preset]') || !el.value)return;
-        const field=el.closest('[data-prompt]').querySelector('textarea');
-        const i=Number(el.value);
-        el.value='';
+    function previewPreset(button) {
+        const field=button.closest('[data-prompt]').querySelector('textarea');
+        const i=Number(button.dataset.preset);
         const visitor=field.hasAttribute('data-template');
         const text=presetText(i,visitor);
         dialog(presets[i][0],text,
@@ -406,12 +406,12 @@
                 field.dispatchEvent(new Event('input',{bubbles:true}));
                 field.focus();
             });
-    });
+    }
     function promptField(value, variant) {
-        return `<div data-prompt="${variant}">
+        return `<div data-prompt="${variant}">${presetButtons()}
             <label>${variant ? t('Prompt for ','Шаблон запроса · ')+label(variant) : t('Prompt template','Шаблон запроса')}
             <textarea rows="${variant ? 2 : 3}" data-field="${variant||1}">${esc(value)}</textarea></label>
-            <div class="c0dx-ask-ai-line">${presetPicker()}${picker()}
+            <div class="c0dx-ask-ai-line">${picker()}
                 ${['url','title','excerpt'].map(k=>`<button class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}
             </div></div>`;
     }
@@ -458,9 +458,9 @@
     const modes=['preset','own','both'];
     function visitorTemplate(id,v){
         const title=id==='default'?t('Main template','Общий шаблон'):t('Prompt for ','Шаблон запроса · ')+label(id);
-        return `<div data-prompt="visitor-${id}"><label>${title}
+        return `<div data-prompt="visitor-${id}">${presetButtons()}<label>${title}
             <textarea rows="3" data-template="${id}">${esc(v?.text||'')}</textarea></label>
-            <div class="c0dx-ask-ai-line">${presetPicker()}${picker()}
+            <div class="c0dx-ask-ai-line">${picker()}
             ${['question','url','title','excerpt'].map(k=>`<button type="button" class="button button-small" data-token="[${k}]">[${k}]</button>`).join('')}</div></div>`;
     }
     function inputFields(w){
@@ -796,7 +796,7 @@
 
     editor.oninput = e => {
         const b = e.target, d = b.closest('details'), w = current;
-        if (b.matches('[data-picker],[data-preset]')) return;
+        if (b.matches('[data-picker]')) return;
         if(b.dataset.free||b.dataset.template||b.dataset.custom){
             const f=w.input??=defaultInput(),k=b.dataset.free;
             if(k){
@@ -862,6 +862,7 @@
     editor.onclick = async e => {
         const b = e.target.closest('button');
         if (!b) return;
+        if (b.hasAttribute('data-preset')) return previewPreset(b);
         if(b.hasAttribute('data-designer')){openTab(true,current);tabs.scrollIntoView();return;}
         if (b.dataset.removeTemplate) {
             delete current.input.templates[b.dataset.removeTemplate];
