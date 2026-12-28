@@ -274,6 +274,13 @@ function c0dx_ask_ai_validate( $data ): ?array {
         }
         $result[] = [ 'common' => $design['common'], 'styles' => $styles ];
     }
+    // Older versions have no uninstall preference. Only an explicit boolean can opt in.
+    if ( array_key_exists( 5, $data ) ) {
+        if ( ! isset( $data[4] ) || ! is_bool( $data[5] ) ) {
+            return null;
+        }
+        $result[5] = $data[5];
+    }
     return $result;
 }
 

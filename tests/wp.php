@@ -301,3 +301,13 @@ ask_ai_assert( true === ask_ai_request( $migrated, $nonce )['success'] && c0dx_a
 $config[0] = [];
 ask_ai_assert( true === ask_ai_request( $config, $nonce )['success'] && [] === c0dx_ask_ai_settings()[0], 'delete all widgets' );
 delete_option( 'c0dx_ask_ai_widgets' );
+
+$removal = $config;
+$removal[4] = [ 'common' => [], 'styles' => [] ];
+$removal[5] = 'true';
+ask_ai_assert( null === c0dx_ask_ai_validate( $removal ), 'reject non-boolean uninstall preference' );
+foreach ( [ false, true ] as $purge ) {
+    $removal[5] = $purge;
+    ask_ai_assert( ask_ai_request( $removal, $nonce )['success'] && $purge === c0dx_ask_ai_settings()[5], 'save uninstall preference' );
+}
+delete_option( 'c0dx_ask_ai_widgets' );

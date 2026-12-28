@@ -22,7 +22,10 @@
     }
     let appearance=normalize(config.settings);
     let current = widgets[0], busy = false;
-    const snapshot = () => JSON.stringify([widgets, providers, enabled, inserts, appearance]);
+    const purge = get('purge');
+    purge.checked = config.settings[5] === true;
+    purge.onchange = () => message();
+    const snapshot = () => JSON.stringify([widgets, providers, enabled, inserts, appearance, purge.checked]);
     let saved = snapshot();
     const selected = () => providers.filter(p => p[1]).map(p => p[0]);
 
@@ -920,6 +923,7 @@
         const scope=target?.key;
         [widgets, providers, enabled, inserts] = data;
         appearance=normalize(data);
+        purge.checked = data[5] === true;
         saved = snapshot();
         renderLibrary();
         services();
@@ -957,7 +961,7 @@
         } finally {
             clearTimeout(timer);
             busy = get('work').inert = false;
-            message(error || t('Settings saved.','Настройки сохранены.'),!!error);
+            message(error || t('Settings saved. If the changes are not visible, try clearing the site cache.','Настройки сохранены. Если изменения не видны, попробуйте очистить кеш сайта.'),!!error);
         }
     };
     renderLibrary();

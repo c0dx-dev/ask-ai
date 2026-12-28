@@ -7,7 +7,7 @@ node tests/widget.cjs
 mkdir -p build/ask-ai
 docs=(LICENSE README.md README.ru.md)
 cp "${docs[@]}" build/ask-ai/
-files=(ask-ai.php language.php prompts.php admin.php settings.php updater.php admin.js admin.css widget.js widget.css THIRD-PARTY.txt)
+files=(ask-ai.php language.php prompts.php admin.php settings.php uninstall.php updater.php admin.js admin.css widget.js widget.css THIRD-PARTY.txt)
 for file in "${files[@]}"; do cp "ask-ai/$file" build/ask-ai/; done
 cd build
 rm -f ask-ai.zip

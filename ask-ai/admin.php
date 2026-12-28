@@ -129,6 +129,11 @@ function c0dx_ask_ai_admin(): void {
                     <p class="description"><?php esc_html_e( 'Check placement in your theme, especially near menus and contact buttons.', 'ask-ai' ); ?></p>
                 </article></aside>
             </div>
+            <article>
+                <h2><?php esc_html_e( 'Plugin removal', 'ask-ai' ); ?></h2>
+                <label><input id="c0dx-ask-ai-purge" type="checkbox" aria-describedby="c0dx-ask-ai-purge-help"> <?php esc_html_e( 'Delete all Ask AI data for this site when uninstalling the plugin', 'ask-ai' ); ?></label>
+                <p class="description" id="c0dx-ask-ai-purge-help"><?php esc_html_e( 'This permanently deletes widgets, questions, inserts, styles and settings, including individual post settings. Post content and shortcodes stay intact. Deactivation always preserves your data.', 'ask-ai' ); ?></p>
+            </article>
             </div>
         </div>
         <footer class="c0dx-ask-ai-line">

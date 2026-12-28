@@ -58,6 +58,8 @@
     toggle('chatgpt');
     toggle('alice');
     get('items').querySelector('[data-variant="alice"] [data-token="[excerpt]"]').click();
+    check(!get('purge').checked, 'keep data by default');
+    get('purge').click();
     let payload;
     window.fetch = async (url, {body}) => {
         check(url.includes('admin-ajax.php') && body.get('nonce') && body.get('action')==='c0dx_ask_ai_save','AJAX request');
@@ -70,6 +72,8 @@
     window.fetch = async () => ({ok:true,json:async () => ({success:true,data:payload})});
     await get('save').onclick();
     check(get('save').disabled && get('message').dataset.state==='success', 'saved state');
+    check(payload[5] === true && get('purge').checked, 'save uninstall preference');
+    check(get('message').textContent.includes(ru ? 'кеш сайта' : 'site cache'), 'cache hint after save');
     const savedKey = library.querySelector('[data-prop="key"]');
     check(savedKey.readOnly && document.getElementById(savedKey.getAttribute('aria-describedby')).textContent.includes('[company]'), 'saved key hint');
     toggle('chatgpt');

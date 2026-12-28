@@ -19,6 +19,9 @@ add_filter( 'gettext_ask-ai', static function ( $translation, $source ) {
         return $source;
     }
     static $strings = [
+        'Plugin removal' => 'Удаление плагина',
+        'Delete all Ask AI data for this site when uninstalling the plugin' => 'Удалять все данные Ask AI на этом сайте при удалении плагина',
+        'This permanently deletes widgets, questions, inserts, styles and settings, including individual post settings. Post content and shortcodes stay intact. Deactivation always preserves your data.' => 'Виджеты, вопросы, вставки, стили и настройки, включая настройки отдельных материалов, будут удалены безвозвратно. Содержимое материалов и шорткоды сохранятся. При деактивации все данные останутся на месте.',
         'Site settings' => 'По настройкам сайта',
         'Hide all widgets' => 'Скрыть все виджеты',
         'Selected widget unavailable' => 'Выбранный виджет недоступен',
