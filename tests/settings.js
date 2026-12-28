@@ -93,6 +93,14 @@
         field.dispatchEvent(new Event('input',{bubbles:true}));
     };
     rows()[2].querySelector('[data-edit]').click();
+    const prompt = get('items').querySelector('[data-field="1"]');
+    const original = prompt.value;
+    const hint = get('items').querySelector('[data-length]');
+    set(prompt,'Тест '.repeat(100)+'[url]');
+    check(hint.textContent.includes(ru ? 'Длинная ссылка' : 'Long link') && !get('save').disabled,
+        'long encoded preset shows a non-blocking warning');
+    set(prompt,original);
+    check(!hint.textContent,'clear warning for a short preset');
     const mode = document.querySelector('[data-free="mode"]');
     set(mode,'both');
     const variant=document.querySelector('[data-custom="alice"]');

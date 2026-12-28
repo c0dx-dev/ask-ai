@@ -78,6 +78,17 @@ ask_ai_assert( '[url] en' === c0dx_ask_ai_prompt( '[excerpt] [lang]', [], [ '[ex
 update_option( 'c0dx_ask_ai_widgets', $prompts );
 $sample = c0dx_ask_ai_render();
 ask_ai_assert( str_contains( $sample, 'chatgpt' ) && ! str_contains( $sample, 'alice' ), 'no automatic excerpt or URL fallback' );
+// Keep public text inside the JSON attribute, without expanding it a second time.
+get_queried_object()->post_excerpt = 'Книга "A & B" [url] + 50%';
+preg_match( '/data-c0dx-ask-ai="([^"]+)"/', c0dx_ask_ai_render(), $attrs );
+$view = json_decode( html_entity_decode( $attrs[1], ENT_QUOTES, 'UTF-8' ), true );
+ask_ai_assert( 'Read Книга "A & B" [url] + 50%' === $view[2][0][1]['alice'], 'quoted excerpt stays literal in JSON attribute' );
+foreach ( [ 'https://example.invalid/article', home_url( '/article/?tracking=demo' ) ] as $permalink ) {
+    $filter_url = static fn() => $permalink;
+    add_filter( 'post_link', $filter_url );
+    ask_ai_assert( [] === c0dx_ask_ai_context( get_queried_object() ), 'reject external or unexpected permalink data' );
+    remove_filter( 'post_link', $filter_url );
+}
 get_queried_object()->post_excerpt = '<b>Manual</b> [title]';
 $sample = c0dx_ask_ai_render();
 preg_match( '/data-c0dx-ask-ai="([^"]+)"/', $sample, $attrs );

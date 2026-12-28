@@ -19,6 +19,7 @@ class Element {
     replaceChildren() { this.children = []; }
     setAttribute(key, value) { this[key] = value; }
     focus() { this.focused = true; }
+    setCustomValidity(message) { this.validationMessage = message; }
     get firstElementChild() { return this.children[0]; }
 }
 global.document = {
@@ -104,4 +105,30 @@ for(const corner of [0,1,2,3]){
     assert.equal(launch['aria-label'],'Close');
     launch.onclick();
     assert.equal(body.hidden,true);
+}
+
+// Both providers must receive only the composed text, with no access to the opener.
+for (const id of names) {
+    const panel = new Element();
+    const calls = [];
+    global.window = {open: (...args) => calls.push(args)};
+    mount(panel, [[id],options,[],'en','',{},{
+        mode:'own',multi:true,parts:{[id]:['Before ',' after']},required:true,limit:2000
+    }]);
+    const row = panel.children[0];
+    const input = row.children.find(el=>el.className==='c0dx-ask-ai-input').firstElementChild;
+    const service = row.children.find(el=>el.onclick);
+    input.value = literal;
+    input.oninput();
+    assert.equal(calls.length,0);
+    service.onclick({detail:1});
+    assert.deepEqual(calls,[[destination(id,composed),'_blank','noopener,noreferrer']]);
+    input.value = 'я'.repeat(1500);
+    service.onclick({detail:1});
+    assert.equal(calls.length,1);
+    const preset = new Element();
+    const longText = 'я'.repeat(1500);
+    mount(preset,[[id],options,[['Summary',longText]]]);
+    preset.children[0].children.find(el=>el.onclick).onclick({detail:1});
+    assert.deepEqual(calls[1],[destination(id,longText),'_blank','noopener,noreferrer']);
 }
