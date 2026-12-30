@@ -318,7 +318,14 @@ function c0dx_ask_ai_design_valid( $values ): bool {
         } elseif ( 'text' === $rule ) {
             $valid = is_string( $value ) && strlen( $value ) <= 4 * ( 'hintText' === $key ? 300 : 1200 );
         } elseif ( 'color' === $rule ) {
-            $valid = is_string( $value ) && preg_match( '/^#[a-f0-9]{6}$/iD', $value );
+            // Store only canonical HEX/HEXA stops. Never accept arbitrary CSS.
+            $stop = '#[a-f0-9]{6}(?:[a-f0-9]{2})?';
+            $valid = is_string( $value ) && (
+                preg_match( '/^' . $stop . '$/iD', $value ) ||
+                ( in_array( $key, [ 'bg', 'hover', 'inputBg', 'menuBg' ], true ) &&
+                    preg_match( '/^linear-gradient\(([0-9]{1,3})deg,' . $stop . '(?:,' . $stop . '){1,2}\)$/iD', $value, $match ) &&
+                    (int) $match[1] <= 360 )
+            );
         } elseif ( is_array( $rule ) && is_int( $rule[0] ) ) {
             $valid = is_int( $value ) && $value >= $rule[0] && $value <= $rule[1];
         } else {

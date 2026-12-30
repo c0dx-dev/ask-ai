@@ -145,6 +145,8 @@
                     vars[k]=v+(units[k]||'');
                 if (['shadow','menuShadow'].includes(k)) vars[k]=['none','0 3px 12px #11224020','0 8px 26px #11224045'][v];
             }
+            // SVG fill requires a single color even when the button uses a gradient.
+            if (vars.hover) vars.hoverIcon=vars.hover.match(/#[a-f0-9]{6,8}/i)?.[0] || '#284cd8';
             for (const [k,v] of Object.entries(vars)) put(k,v);
         }
         if (design.colors!==false || style==='brand') root.classList.add(prefix+'color');

@@ -17,10 +17,14 @@ add_action( 'admin_enqueue_scripts', static function ( $hook ) {
     if ( 'toplevel_page_ask-ai' !== $hook ) {
         return;
     }
+    wp_enqueue_script( 'c0dx-ask-ai-palette', plugins_url( 'palette.js', __FILE__ ), [], filemtime( __DIR__ . '/palette.js' ), true );
     foreach ( [ 'widget', 'admin' ] as $part ) {
         $id = 'c0dx-ask-ai-' . $part;
         $deps = 'admin' === $part ? [ 'c0dx-ask-ai-widget' ] : [];
         wp_enqueue_style( $id, plugins_url( $part . '.css', __FILE__ ), $deps, filemtime( __DIR__ . '/' . $part . '.css' ) );
+        if ( 'admin' === $part ) {
+            $deps[] = 'c0dx-ask-ai-palette';
+        }
         wp_enqueue_script( $id, plugins_url( $part . '.js', __FILE__ ), $deps, filemtime( __DIR__ . '/' . $part . '.js' ), true );
     }
 } );

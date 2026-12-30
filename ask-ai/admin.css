@@ -219,3 +219,55 @@
 #c0dx-ask-ai-gallery .c0dx-ask-ai-row>span.c0dx-ask-ai-round{width:46px;height:46px;border-radius:50%;padding:0}
 .c0dx-ask-ai-admin [data-prompt^="visitor-"] label{font-weight:600}
 .c0dx-ask-ai-admin [data-prompt^="visitor-"]{margin-top:10px}
+
+#c0dx-ask-ai-designer .c0dx-ask-ai-color-row {
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px 8px;align-items:center;
+  padding:10px 0;margin:0;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-color-row > label {grid-row:1;grid-column:1;margin:0}
+#c0dx-ask-ai-designer .c0dx-ask-ai-color-row > .button-link {grid-row:1;grid-column:2;justify-self:end}
+#c0dx-ask-ai-designer .c0dx-ask-ai-color-entry {display:grid;grid-template-columns:40px minmax(0,1fr);grid-column:1/-1;gap:8px}
+#c0dx-ask-ai-designer .c0dx-ask-ai-color-row input.c0dx-ask-ai-hex {
+  font:13px/1.35 ui-monospace,monospace;width:100%;min-width:0;margin:0;height:auto;padding:6px 8px;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-color-row input:invalid {border-color:#d63638}
+#c0dx-ask-ai-designer .c0dx-ask-ai-swatch {
+  position:relative;border:1px solid #8c8f94;border-radius:4px;cursor:pointer;min-height:34px;
+  min-width:34px;padding:0;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/12px 12px;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-swatch::before {content:"";position:absolute;inset:0;border-radius:3px;background:var(--paint)}
+#c0dx-ask-ai-designer .c0dx-ask-ai-swatch:is([aria-expanded=true],[aria-pressed=true],:focus-visible) {
+  outline:2px solid var(--wp-admin-theme-color,#2271b1);outline-offset:1px;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-picker {
+  grid-column:1/-1;display:grid;gap:12px;padding:12px;background:#f6f7f7;border:1px solid #dcdcde;
+  border-radius:4px;min-width:0;grid-template-columns:minmax(0,1fr);
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-picker [hidden],#c0dx-ask-ai-designer .c0dx-ask-ai-picker[hidden] {display:none}
+#c0dx-ask-ai-designer .c0dx-ask-ai-stops,#c0dx-ask-ai-designer .c0dx-ask-ai-paint-mode {
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-paint-mode > * {flex:1}
+#c0dx-ask-ai-designer .c0dx-ask-ai-sv {
+  height:126px;position:relative;cursor:crosshair;touch-action:none;border-radius:3px;
+  background-image:linear-gradient(transparent,#000),linear-gradient(to right,#fff,transparent);
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-sv span {
+  position:absolute;border-radius:50%;border:2px solid white;box-shadow:0 0 1px 1px black;
+  width:10px;height:10px;transform:translate(-50%,-50%);pointer-events:none;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-slider {display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-weight:400;margin:0}
+#c0dx-ask-ai-designer .c0dx-ask-ai-slider select {flex:1;min-width:92px;max-width:100%}
+#c0dx-ask-ai-designer .c0dx-ask-ai-slider input[type=range] {
+  flex:1;appearance:none;min-width:68px;width:auto;max-width:100%;padding:0;
+  height:14px;border:0;border-radius:7px;cursor:pointer;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-slider input[type=number] {height:auto;width:74px;padding:0 6px}
+#c0dx-ask-ai-designer .c0dx-ask-ai-hue {background:linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red)}
+#c0dx-ask-ai-designer .c0dx-ask-ai-opacity {
+  background:linear-gradient(to right,transparent,var(--rgb)),repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px;
+}
+#c0dx-ask-ai-designer .c0dx-ask-ai-picker small {color:#50575e;overflow-wrap:anywhere}
+#c0dx-ask-ai-designer .c0dx-ask-ai-paint-mode button[aria-pressed=true] {
+  background:var(--wp-admin-theme-color,#2271b1);color:white;
+}

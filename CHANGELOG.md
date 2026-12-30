@@ -2,6 +2,20 @@
 
 [Releases](https://github.com/c0dx-dev/ask-ai/releases)
 
+## 0.3.1
+
+### English
+
+- Choose colors directly in the appearance builder or enter HEX, RGB or RGBA. All 12 color settings support opacity.
+- Set two or three colors and an angle for button, hover, question field and menu backgrounds. Preview changes and save them in reusable styles.
+- Reduced the size of the information icon next to the external chat notice.
+
+### Русский
+
+- В конструкторе оформления появилась встроенная палитра с вводом HEX, RGB и RGBA. Для всех 12 цветов можно настроить прозрачность.
+- Для фона кнопок, в том числе при наведении, поля вопроса и меню доступны градиенты из двух или трёх цветов с выбором угла. Изменения видны в предпросмотре и сохраняются в пользовательских стилях.
+- Уменьшен значок подробностей рядом с пояснением о переходе в чат.
+
 ## 0.3.0
 
 ### English

@@ -14,6 +14,18 @@ $saved_notice = c0dx_ask_ai_validate( $notice );
 ask_ai_assert( $notice[4] === $saved_notice[4] && $notice[0][0]['design'] === $saved_notice[0][0]['design'] &&
     ! c0dx_ask_ai_design_valid( [ 'hintText' => [] ] ) &&
     ! c0dx_ask_ai_design_valid( [ 'hintDetails' => str_repeat( 'x', 5000 ) ] ), 'custom notices' );
+$paint = $config;
+$gradient = 'linear-gradient(360deg,#123456,#ffcc0080,#11223300)';
+$paint[4] = [ 'common' => [ 'menuBg' => $gradient ], 'styles' => [
+    [ 'name' => 'Glass', 'values' => [ 'hover' => $gradient, 'fg' => '#ABCDEF80' ] ],
+] ];
+$paint[0][0]['design'] = [ 'inputBg' => $gradient, 'border' => '#11223300' ];
+$saved_paint = c0dx_ask_ai_validate( $paint );
+ask_ai_assert( $saved_paint && $saved_paint[4] === $paint[4] && $saved_paint[0][0]['design'] === $paint[0][0]['design'], 'palette round trip' );
+ask_ai_assert( ! c0dx_ask_ai_design_valid( [ 'fg' => $gradient ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'bg' => 'linear-gradient(361deg,#123456,#654321)' ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'bg' => 'linear-gradient(0deg,#123456,url(example))' ] ) &&
+    ! c0dx_ask_ai_design_valid( [ 'bg' => $gradient . ';display:none' ] ), 'strict gradient syntax' );
 $search_context = [ '[title]' => 'A & B', '[domain]' => 'example.org', '[site_url]' => 'https://example.org/' ];
 ask_ai_assert( 'Find A & B on https://example.org/' === c0dx_ask_ai_prompt( 'Find [title] on [site_url]', [], $search_context ), 'search by title and site URL' );
 ask_ai_assert( [ 'example.org ', ' A & B' ] === c0dx_ask_ai_parts( '[site] [question] [title]', [ 'site' => '[domain]' ], $search_context ), 'search split across visitor slot' );
@@ -254,14 +266,14 @@ $mock_http = static function ( $pre, $args, $url ) use ( &$response, &$release )
 add_filter( 'pre_http_request', $mock_http, 10, 3 );
 // A stable release must supersede its betas, but never offer itself again.
 $stable = $release;
-$stable['tag_name'] = 'v0.3.0';
-$stable['assets'][0]['browser_download_url'] = 'https://github.com/c0dx-dev/ask-ai/releases/download/v0.3.0/ask-ai.zip';
+$stable['tag_name'] = 'v0.3.1';
+$stable['assets'][0]['browser_download_url'] = 'https://github.com/c0dx-dev/ask-ai/releases/download/v0.3.1/ask-ai.zip';
 $response = [ 'response' => [ 'code' => 200 ], 'body' => wp_json_encode( $stable ) ];
 delete_site_transient( $cache_key );
-foreach ( [ '0.2.0', '0.3.0-beta.1', '0.3.0-beta.2', '0.3.0-beta.3', '0.3.0-beta.4', '0.3.0-beta.5', '0.3.0' ] as $installed ) {
+foreach ( [ '0.2.0', '0.3.0-beta.1', '0.3.0-beta.2', '0.3.0-beta.3', '0.3.0-beta.4', '0.3.0-beta.5', '0.3.0', '0.3.1' ] as $installed ) {
     $from = array_merge( $plugin_data, [ 'Version' => $installed ] );
     $candidate = apply_filters( 'update_plugins_github.com', false, $from, $plugin_file, [] );
-    ask_ai_assert( '0.3.0' === $installed ? false === $candidate : '0.3.0' === ( $candidate['version'] ?? '' ),
+    ask_ai_assert( '0.3.1' === $installed ? false === $candidate : '0.3.1' === ( $candidate['version'] ?? '' ),
         'stable update offer for ' . $installed );
 }
 foreach ( [
@@ -330,6 +342,7 @@ foreach ( [ 'en_US' => 'en', 'ru_RU' => 'ru' ] as $site_locale => $language ) {
     file_put_contents( 'settings-' . $language . '.html', '<!doctype html><meta charset="UTF-8">' .
         '<style>' . file_get_contents( $dir . 'widget.css' ) . file_get_contents( $dir . 'admin.css' ) . '</style>' . $screen .
         '<script>' . file_get_contents( $dir . 'widget.js' ) . '</script>' .
+        '<script>' . file_get_contents( $dir . 'palette.js' ) . '</script>' .
         '<script>' . file_get_contents( $dir . 'admin.js' ) . '</script>' .
         '<script>' . file_get_contents( getenv( 'GITHUB_WORKSPACE' ) . '/tests/settings.js' ) . '</script>' );
 }

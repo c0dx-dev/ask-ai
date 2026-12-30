@@ -106,7 +106,9 @@
                   'Текст посетителя и значения вставок передаются в адресе внешнего чата и могут остаться в истории браузера. Не включайте в вопросы и вставки конфиденциальные данные.'));
             section(t('Design and preview','Оформление и предпросмотр'),
                 t('Start with a gallery style in the designer. Shared settings apply unless a widget overrides them. Save a custom style to reuse it. Check the phone view, dark background and scrolling. Preview controls do not change the site theme.',
-                  'В конструкторе выберите стиль из галереи. Общие настройки действуют, пока вы не задали свои для виджета. Собственное оформление можно сохранить как стиль. Проверьте вид на смартфоне, тёмном фоне и при прокрутке. Переключатели предпросмотра не меняют тему сайта.'));
+                  'В конструкторе выберите стиль из галереи. Общие настройки действуют, пока вы не задали свои для виджета. Собственное оформление можно сохранить как стиль. Проверьте вид на смартфоне, тёмном фоне и при прокрутке. Переключатели предпросмотра не меняют тему сайта.'),
+                t('In Advanced appearance, click a swatch or enter HEX, RGB or RGBA. Background gradients support two or three colors and an angle.',
+                  'В расширенных настройках нажмите на образец цвета или введите HEX, RGB или RGBA. Для градиента фона выберите два или три цвета и угол наклона.'));
             section(t('Troubleshooting','Если что-то не работает'),
                 t('No widget? Check both display switches, the page override, content type and selected services. If changes are missing, clear the site cache. If the theme skips automatic placement, try the shortcode.',
                   'Виджета нет? Проверьте общий показ, активность виджета, исключения страницы, тип материала и выбранные сервисы. Если видна старая версия, очистите кеш сайта. Если тема пропускает автоматическую вставку, попробуйте шорткод.'),
@@ -577,7 +579,13 @@
             control='<textarea '+attr+' maxlength="'+limit+'" rows="'+(limit===300?3:5)+'" placeholder="'+
                 esc(root.c0dxAskAiNotice[key])+'">'+esc(values[key]??root.c0dxAskAiNotice[key])+'</textarea>';
         }
-        else if(rule==='color')control='<input type="color" '+attr+' value="'+esc(v)+'">';
+        else if(rule==='color'){
+            const id='c0dx-ask-ai-paint-'+key;
+            return '<div class="c0dx-ask-ai-setting"><label for="'+id+'">'+words[key]+'</label>'+
+                '<input type="hidden" id="'+id+'" '+attr+' value="'+esc(v)+'">'+
+                '<button type="button" class="button-link" data-inherit="'+key+'" '+(!own(changes,key)?'hidden':'')+'>'+
+                (target?t('Inherit','Как у всех'):t('Reset','Сбросить'))+'</button></div>';
+        }
         else if(options[key])control='<select '+attr+'>'+options[key].map((s,i)=>'<option value="'+rule[i]+'" '+(v===rule[i]?'selected':'')+'>'+s+'</option>').join('')+'</select>';
         else if(key==='shadow'||key==='menuShadow')control='<select '+attr+'>'+[t('None','Нет'),t('Soft','Мягкая'),t('Strong','Выраженная')].map((s,i)=>'<option value="'+i+'" '+(v===i?'selected':'')+'>'+s+'</option>').join('')+'</select>';
         else control='<input type="number" '+attr+' min="'+rule[0]+'" max="'+rule[1]+'" value="'+esc(v)+'">';
@@ -602,6 +610,21 @@
         (on===undefined?'':' aria-pressed="'+on+'"')+'>'+title+'</button>';
     function disposeDesign(){
         designer.querySelectorAll('.c0dx-ask-ai').forEach(el=>el.c0dxDispose?.());
+    }
+    const paintLabels={
+        colorHint:t('Enter HEX, RGB or RGBA.','Введите HEX, RGB или RGBA.'),
+        invalidColor:t('Use #2271b1 or rgba(34,113,177,0.5).','Пример цвета — #2271b1 или rgba(34,113,177,0.5).'),
+        pick:t('Choose color','Выбрать цвет'),solid:t('Solid','Один цвет'),gradient:t('Gradient','Градиент'),
+        stop:t('Color','Цвет'),addStop:t('Add color','Добавить цвет'),dropStop:t('Remove middle color','Убрать средний цвет'),
+        direction:t('Direction','Направление'),angle:t('Angle','Угол'),hue:t('Hue','Тон'),
+        saturation:t('Saturation and brightness','Насыщенность и яркость'),opacity:t('Opacity','Непрозрачность')
+    };
+    function validPaint(){
+        const bad=designer.querySelector('.c0dx-ask-ai-color-row input:invalid');
+        if(!bad)return true;
+        bad.closest('details').open=true;
+        bad.reportValidity();
+        return false;
     }
     function drawDesign(){
         disposeDesign();
@@ -636,6 +659,11 @@
         ${designButton('scroll',t('Scroll ↓','Прокрутить ↓'))}</div>
         <div id="c0dx-ask-ai-stage" tabindex="0"></div><p data-notice role="status"></p></article></aside></div>
         <article id="c0dx-ask-ai-gallery" tabindex="-1"></article>`;
+        designer.querySelectorAll('input[type="hidden"][data-look]').forEach(source=>{
+            window.c0dxAskAiPalette(source,source.dataset.look,paintLabels,()=>{
+                source.dispatchEvent(new Event('input',{bubbles:true}));
+            });
+        });
         gallery();
         const nameInput=designer.querySelector('[data-style-name]');
         nameInput.oninput=()=>nameInput.setCustomValidity('');
@@ -753,7 +781,7 @@
             stage.scrollTop=stage.scrollTop?0:stage.scrollHeight;
             b.textContent=stage.scrollTop?t('Top ↑','Наверх ↑'):t('Scroll ↓','Прокрутить ↓');return;
         }
-        if(action==='saveStyle'){designer.querySelector('dialog').showModal();designer.querySelector('[data-style-name]').focus();return;}
+        if(action==='saveStyle'){if(!validPaint())return;designer.querySelector('dialog').showModal();designer.querySelector('[data-style-name]').focus();return;}
         if(action==='cancelStyle'){designer.querySelector('dialog').close();return;}
         if(action==='dark'||action==='phone'){
             if(action==='dark')dark=!dark;else phone=!phone;
@@ -1067,7 +1095,7 @@
         }
     });
     get('save').onclick = async () => {
-        if (busy || !validate()) return;
+        if (busy || !validPaint() || !validate()) return;
         busy = get('work').inert = true;
         message(t('Saving…','Сохранение…'));
         const controller = new AbortController();

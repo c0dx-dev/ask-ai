@@ -191,6 +191,22 @@
     check(!info() && studio.querySelector('[data-notice-fields]').hidden,'hide notice and fields');
     control('hint').click();
     action('scope0');
+    const paint=k=>control(k).parentElement;
+    check(!studio.querySelector('input[type=color]') && studio.querySelectorAll('.c0dx-ask-ai-hex').length===12,'local palette');
+    const bg=paint('bg');
+    bg.querySelector('.c0dx-ask-ai-swatch').click();
+    check(!bg.querySelector('.c0dx-ask-ai-picker').hidden && !paint('fg').querySelector('.c0dx-ask-ai-paint-mode'),'background modes');
+    const hex=bg.querySelector('.c0dx-ask-ai-hex');
+    set(hex,'rgba(300,0,0,1)');
+    check(!hex.validity.valid,'reject invalid RGB');
+    set(hex,'rgba(255,0,0,0.5)');
+    check(control('bg').value==='#ff000080','RGBA conversion');
+    bg.querySelector('.c0dx-ask-ai-paint-mode button:last-child').click();
+    bg.querySelector('.c0dx-ask-ai-stops .button-link').click();
+    set(hex,'#abc');
+    set(bg.querySelector('input[type=number]'),'45');
+    const gradient='linear-gradient(45deg,#ff000080,#aabbcc,#ff000000)';
+    check(control('bg').value===gradient && get('stage').querySelector('.c0dx-ask-ai').style.getPropertyValue('--c0dx-ask-ai-bg')===gradient,'gradient preview');
     set(control('hintText'),'Shared notice');
     action('scope3');
     check(control('hintText').value==='Shared notice','inherit common notice');
@@ -221,6 +237,7 @@
     };
     await get('save').onclick();
     check(payload[0][2].questions[0][2].alice.text===searchText && payload[0][2].input.templates.alice.text==='[domain] [question] [title]','save both search variants');
+    check(payload[4].common.bg===gradient && payload[4].styles[0].values.bg===gradient,'save gradient in style');
     check(payload[0][2].design.hintDetails==='Local details' && payload[4].common.hintText==='Shared notice' &&
         !('hintDetails' in payload[4].styles[0].values),'notice settings saved independently of styles');
     check(payload[0][2].input.mode==='both' && payload[4].common.style==='brand' &&

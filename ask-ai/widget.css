@@ -106,7 +106,7 @@
 .c0dx-ask-ai:not(.c0dx-ask-ai-color) circle{fill:currentColor}
 .c0dx-ask-ai:not(.c0dx-ask-ai-color) circle+path{fill:var(--c0dx-ask-ai-fillInner,var(--c0dx-ask-ai-paper))}
 .c0dx-ask-ai-solid{--c0dx-ask-ai-fillInner:var(--c0dx-ask-ai-ink)}
-.c0dx-ask-ai button:is(:hover,[aria-expanded=true]) circle+path{fill:var(--c0dx-ask-ai-hover,#284cd8)}
+.c0dx-ask-ai button:is(:hover,[aria-expanded=true]) circle+path{fill:var(--c0dx-ask-ai-hoverIcon,#284cd8)}
 .c0dx-ask-ai small{display:block;font:inherit;font-size:.87em;color:var(--c0dx-ask-ai-label,var(--c0dx-ask-ai-muted));margin:6px 0}
 .c0dx-ask-ai-input{flex:1 1 155px;margin-block:6px}
 .c0dx-ask-ai .c0dx-ask-ai-input :is(input,textarea){
