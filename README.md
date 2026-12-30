@@ -20,6 +20,7 @@ With a single preset question and no text field, selecting a service opens the c
 - Each widget has its own questions, layout and placement. Service buttons can show icons alone or icons with names. Questions can appear in a list or a row.
 - The settings page includes a local preview. Selecting a question in the preview does not open a chat or send a request.
 - Use the **Appearance builder** to choose a light or dark style, customize the floating button and save styles for other widgets.
+- In **Advanced appearance**, click a swatch or enter HEX, RGB or RGBA. Adjust opacity for any color or use a two- or three-color gradient for buttons, hover states, the question field and the menu background.
 - Customize the notice below the buttons and the explanation behind the ⓘ icon for the whole site or a single widget. Hiding the notice leaves the privacy warning visible for visitor questions.
 
 ## System requirements
